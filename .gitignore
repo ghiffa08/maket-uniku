@@ -1,0 +1,12 @@
+node_modules
+dist
+test-results
+playwright-report
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
+
+# Local project brief and duplicate of public/uniku.jpg
+/prompt_chatgpt_codex_uniku_virtual_campus_showcase_mvp.md
+/uniku1.jpg

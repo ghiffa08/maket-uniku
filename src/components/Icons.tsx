@@ -1,0 +1,17 @@
+import {
+  Building2, CircleParking, CreditCard, ShieldCheck, Monitor, TreePine, BookOpen, ChartNoAxesCombined, GraduationCap, Landmark, Library, MoonStar,
+  Presentation, Scale, Trees, Users, Utensils, Volleyball, Theater, Dribbble,
+} from 'lucide-react'
+
+const icons: Record<string, typeof Landmark> = {
+  atm: CreditCard, 'pos-satpam': ShieldCheck,
+  yayasan: Building2, parkiran: CircleParking, digicorner: Monitor, kehutanan: TreePine,
+  rektorat: Landmark, feb: ChartNoAxesCombined, hukum: Scale, fkip: Presentation,
+  perpustakaan: BookOpen, masjid: MoonStar, lapangan: Volleyball, pascasarjana: GraduationCap,
+  taman: Trees, kantin: Utensils, ukm: Users, 'student-center': Theater, 'lapangan-ukm': Dribbble,
+}
+
+export function BuildingIcon({ id, size = 18 }: { id: string; size?: number }) {
+  const Icon = icons[id] ?? Library
+  return <Icon aria-hidden size={size} />
+}

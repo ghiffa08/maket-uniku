@@ -1,7 +1,9 @@
 import { ArrowLeft, ArrowRight, Play, Square } from 'lucide-react'
-import { buildings, categories, type Filter } from '../data/buildings'
+import type { Campus } from '../data/geo'
+import { allLocations, sitesByCampus, categories, type Filter } from '../data/buildings'
 
 type Props = {
+  campus: Campus
   filter: Filter
   onFilter: (filter: Filter) => void
   step: number | null
@@ -11,15 +13,15 @@ type Props = {
 const filters: Filter[] = ['Semua', ...categories]
 const pad = (num: number) => String(num).padStart(2, '0')
 
-export function TourControls({ filter, onFilter, step, onStep }: Props) {
+export function TourControls({ campus, filter, onFilter, step, onStep }: Props) {
   if (step !== null) {
-    const last = step === buildings.length - 1
+    const last = step === allLocations.length - 1
     return (
       <nav className="dock tour" aria-label="Tur kampus">
         <button className="stop" onClick={() => onStep(null)}><Square size={13} fill="currentColor" /> Berhenti</button>
         <span className="divider" />
         <button aria-label="Sebelumnya" className="icon-button" disabled={!step} onClick={() => onStep(step - 1)}><ArrowLeft size={18} /></button>
-        <span className="font-mono text-slate-400" aria-live="polite"><b className="text-amber-400">{pad(step + 1)}</b> / {pad(buildings.length)}</span>
+        <span className="font-mono text-slate-400" aria-live="polite"><b className="text-amber-400">{pad(step + 1)}</b> / {pad(allLocations.length)}</span>
         <button className="primary" onClick={() => onStep(last ? null : step + 1)}>
           {last ? 'Selesai' : 'Berikutnya'} <ArrowRight size={17} />
         </button>
@@ -29,7 +31,7 @@ export function TourControls({ filter, onFilter, step, onStep }: Props) {
   return (
     <nav className="dock overview" aria-label="Kategori dan tur kampus">
       <div className="filters">
-        {filters.map(f => {
+        {filters.filter(f => f === 'Semua' || sitesByCampus[campus].some(b => b.category === f)).map(f => {
           return <button key={f} aria-pressed={filter === f} onClick={() => onFilter(f)}>{f}</button>
         })}
       </div>

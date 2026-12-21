@@ -1,6 +1,6 @@
 # Universitas Kuningan — Virtual Campus Showcase
 
-Peta interaktif Kampus I dengan 19 lokasi, tur berpemandu, dan alat penelusuran poligon SVG. FKOM dapat ditambahkan saat foto kompleks Kampus II tersedia.
+Peta interaktif Kampus 1 dan Kampus 2 dengan 32 lokasi, tur berpemandu, dan alat penelusuran poligon SVG. Tampilan Satelit dan Maket berbagi satu kamera MapLibre GL JS.
 
 ## Menjalankan aplikasi
 
@@ -11,23 +11,45 @@ npm ci
 npm run dev
 ```
 
-Buka alamat lokal yang ditampilkan Vite. Gunakan roda tetikus atau gerakan cubit untuk memperbesar peta. Seret peta untuk berpindah. Saat tur berlangsung, gunakan panah kiri dan kanan untuk berganti lokasi. Tekan Escape untuk menutup panel atau menghentikan tur.
+Buka alamat lokal yang ditampilkan Vite di peramban dengan WebGL aktif. Koneksi internet diperlukan untuk mengambil tile satelit.
+
+## Navigasi
+
+- Seret untuk menggeser. Gunakan roda tetikus atau cubit untuk memperbesar dan memperkecil.
+- Putar dengan menyeret sambil menahan tombol kanan tetikus, memutar dua jari di layar sentuh, atau menekan tombol putar 30°.
+- Kompas mengarahkan utara ke atas. Tombol **Atur ulang peta** mengembalikan orientasi kampus, posisi, dan zoom awal.
+- Saat tur berlangsung, gunakan panah kiri dan kanan untuk berganti lokasi. Tekan Escape untuk menutup panel atau menghentikan tur.
+
+## Berpindah kampus
+
+- Klik **Kampus 2 · FKOM** di jalan masuk dekat gerbang Kampus 1 atau ketuk ruas jalan di depannya. Untuk kembali, klik **Kampus 1** di Jalan Pramuka.
+- Kamera MapLibre melintas di atas kota selama 3,3 detik. Mode Maket menggunakan citra satelit selama transisi lalu kembali ke Maket di tujuan. Dengan preferensi pengurangan gerakan, kamera langsung menuju tujuan.
+- Direktori mencakup kedua kampus. Cari FKOM atau Kampus 2 untuk langsung memilih tujuan. Filter kategori mengikuti kampus yang sedang dibuka. Tur dimulai di kampus aktif dan mencakup kedua kampus.
+- Tiga sisi gedung utama FKOM berbagi satu sorotan. Atap di depan lapangan dibagi menjadi Lab Fotografi, Gambar, RPL, Multimedia, Aplikasi, dan Pemrograman dari kiri ke kanan. Ruang ASLAB menempati tonjolan tengah. Pembagian lebar lab adalah perkiraan. Filter **Laboratorium** menampilkan ketujuh ruang. Dua gedung depan memiliki poligon terpisah. Atap gedung kiri dibagi menjadi tiga poligon dengan luas hampir sama. Urutan dari Jalan Pramuka ke dalam kampus adalah Sekretariat UKM Timbal, Sekretariat BEM FKOM, lalu Kantin FKOM. Batas tiap ruang merupakan perkiraan. Gedung kanan adalah Perpustakaan FKOM. Lapangan tengah dapat dipilih tersendiri. Batas mengikuti penafsiran visual citra Esri dan bukan hasil pengukuran tanah.
+
+## Satelit dan koordinat
+
+MapLibre memuat tile raster [Esri World Imagery](https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer) secara langsung. Sumber di `src/components/SatelliteLayer.tsx` dibatasi sampai level 18 karena tile level 19 di Kampus I menampilkan bidang kosong saat diuji. Zoom lebih dekat memperbesar tile level terakhir. Lapisan wilayah pada level 12 menyediakan cakupan dasar selama perpindahan kamera. Lapisan GeoJSON memakai satu MultiPolygon per lokasi, termasuk tiga atap FEB.
+
+`src/data/geo.ts` menghubungkan kisi SVG 8192 × 4044 dengan Web Mercator. Kedua kampus memakai acuan kalibrasi 1600 × 1300 dengan arah −74°. Kampus 1 berpusat di 108.500701° BT, 6.975032° LS pada zoom 18,3. Kampus 2 berpusat di 108.4775544° BT, 6.9758710° LS pada zoom 19,6. Sudut elevasi dikunci pada 0° agar bidang Maket dan citra satelit selalu sejajar. Pusat pada panel informasi ditampilkan dalam lintang dan bujur. Koordinat dan batas atap yang tertutup pepohonan merupakan perkiraan visual.
 
 ## Mode Maket
 
 Tombol **Maket** menampilkan denah vektor dengan posisi kamera yang sama seperti **Satelit**. Tekan ikon mata untuk menyembunyikan atau menampilkan nama lokasi. Atap dan sisi gedung tetap bisa dipilih saat nama disembunyikan.
 
-Kedua mode menggunakan titik atap yang sama dari `src/data/buildings.ts`. Di `src/components/CampusModel.tsx`, nilai `depths` mengatur proyeksi dinding dalam piksel gambar. Gunakan 0 untuk permukaan datar. Ketinggian, material, dan vegetasi bersifat ilustratif. Bidang atap diatur di `src/components/ModelRoofs.tsx` dan tekstur serta pepohonan di `src/components/ModelLandscape.tsx`. Jalan dan bangunan di sekitar kampus digambar dari pratinjau foto selebar 1800 piksel di `src/data/sitePlan.ts`.
+Di Kampus 1 kedua mode menggunakan titik atap dari `src/data/buildings.ts`. Untuk [Maket FKOM](docs/maket-fkom.png), `src/data/pramukaPlan.ts` menyusun ruangan di atas satu kisi bersudut siku-siku. Seluruh denah diputar 18° terhadap kisi kalibrasi agar sejajar dengan gedung di Jalan Pramuka. Ukuran ruangan bersifat ilustratif. Sorotan dan area klik mengikuti bentuk yang terlihat di tiap mode.
+
+Di `src/components/CampusModel.tsx`, nilai `depths` mengatur proyeksi dinding dalam satuan kisi SVG. Gunakan 0 untuk permukaan datar. Ketinggian, material, dan vegetasi bersifat ilustratif. Bidang atap diatur di `src/components/ModelRoofs.tsx` dan tekstur serta pepohonan di `src/components/ModelLandscape.tsx`. Jalan dan bangunan sekitar memakai acuan kalibrasi di `src/data/sitePlan.ts` untuk Kampus 1 dan `src/components/PramukaLandscape.tsx` untuk Kampus 2.
 
 ## Memperbarui lokasi
 
-1. Buka alamat lokal dengan tambahan `?dev=true` atau tekan ikon pena di kanan bawah.
+1. Pilih kampus tujuan, lalu tekan ikon pena di kanan bawah. Alamat dengan tambahan `?dev=true` membuka tracer di Kampus 1.
 2. Perbesar area yang diinginkan. Klik sudut-sudut atap secara berurutan tanpa mengulangi titik pertama. Untuk bergeser, seret peta.
-3. Tekan **Copy SVG Points** setelah menandai sedikitnya tiga titik. Tempel properti `points` dan `center` ke entri terkait dalam `src/data/buildings.ts`. Salin sebelum memuat ulang halaman. Titik yang sedang digambar hanya disimpan dalam memori.
+3. Tekan **Copy SVG Points** setelah menandai sedikitnya tiga titik. Tempel properti `points` dan `center` ke entri terkait dalam `src/data/buildings.ts`. Untuk Kampus 2 gunakan daftar `pramuka` dengan `campus: 2`. Tempel string titik langsung tanpa fungsi `trace()` karena tracer sudah memberikan koordinat kisi SVG. Salin sebelum menutup tracer atau memuat ulang halaman. Titik yang sedang digambar hanya disimpan dalam memori.
 4. Bila satu lokasi memiliki beberapa atap, masukkan string titik setiap atap tambahan ke `otherRoofs`. Contohnya FEB. Seluruh atap akan disorot bersama. Untuk bentuk cekung, pindahkan `center` secara manual jika titik pusat luas poligon berada di luar atap.
 5. Urutan data menentukan rute tur. Ikon per lokasi diatur dalam `src/components/Icons.tsx`.
 
-Koordinat X dan Y dihitung dari sudut kiri atas foto dalam piksel. Foto utama `public/uniku-hd.webp` dan cadangan `public/uniku.jpg` berukuran 8192 × 4044 piksel. Jika mengganti foto, pertahankan sudut pengambilan dan resolusi kedua versi tetap sama. Perbarui poligon dan pembingkaian awal di `src/camera.ts` jika komposisi berubah.
+Tracer menyimpan titik pada kisi SVG yang sama di kedua mode. Rotasi, pergeseran, dan zoom dibalik melalui transformasi SVG sebelum koordinat disalin. Perubahan batas di `buildings.ts` langsung digunakan untuk GeoJSON dan Maket Kampus 1. Untuk menyesuaikan bentuk Maket Kampus 2, perbarui juga `pramukaPlan.ts`. Periksa kembali garis atap bila penyedia memperbarui citra satelit.
 
 ## Pemeriksaan dan publikasi
 
@@ -36,6 +58,6 @@ Koordinat X dan Y dihitung dari sudut kiri atas foto dalam piksel. Foto utama `p
 - `npm run build` menghasilkan situs statis di `dist/`. Sajikan dari akar domain menggunakan HTTPS untuk mendukung Clipboard API.
 - `npm run preview` menyajikan hasil build secara lokal.
 
-Jam operasional dan rincian fasilitas masih berupa data contoh. Konfirmasikan kepada pengelola kampus sebelum publikasi. Tombol tur dalam ruangan menampilkan pemberitahuan sampai panorama tersedia. Foto berasal dari berkas Google Earth yang disediakan untuk proyek ini. Pastikan izin penggunaan dan atribusinya sesuai sebelum dipublikasikan.
+Jam operasional dan rincian fasilitas masih berupa data contoh. Konfirmasikan kepada pengelola kampus sebelum publikasi. Tombol tur dalam ruangan menampilkan pemberitahuan sampai panorama tersedia. Pertahankan atribusi dan periksa syarat penggunaan penyedia citra untuk rencana publikasi Anda. Pengujian otomatis menggunakan tile pengganti lokal agar hasilnya tidak bergantung pada jaringan.
 
-Referensi fasilitas termasuk [UNIKU](https://uniku.ac.id/fasilitaslayanan/), [Fakultas Ekonomi dan Bisnis](https://feb.uniku.ac.id/fasilitas/), dan [Perpustakaan Kahari](https://pbsi.uniku.ac.id/perpustakaan-kahari-prawirasujasa-universitas-kuningan-jantung-literasi-dan-pusat-referensi-akademik/).
+Alamat dan layanan FKOM mengikuti [FAQ resmi FKOM](https://fkom.uniku.ac.id/id/pmb/faq/). Referensi fasilitas lainnya termasuk [UNIKU](https://uniku.ac.id/fasilitaslayanan/), [Fakultas Ekonomi dan Bisnis](https://feb.uniku.ac.id/fasilitas/), dan [Perpustakaan Kahari](https://pbsi.uniku.ac.id/perpustakaan-kahari-prawirasujasa-universitas-kuningan-jantung-literasi-dan-pusat-referensi-akademik/).

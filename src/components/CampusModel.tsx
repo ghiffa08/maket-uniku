@@ -1,22 +1,26 @@
 import { memo } from 'react'
-import { buildings, outlines } from '../data/buildings'
-import { contextRoofs, previewScale } from '../data/sitePlan'
+import { courtBox, modelOutlines, pramukaTransform } from '../data/pramukaPlan'
+import { sitesByCampus } from '../data/buildings'
+import { PramukaLandscape, pramukaNeighbors } from './PramukaLandscape'
+import { planTransform, type Campus } from '../data/geo'
+import { contextRoofs } from '../data/sitePlan'
 import { Landscape, Materials, Trees } from './ModelLandscape'
 import { RoofDetail } from './ModelRoofs'
 
 const masonry = new Set(['hukum', 'pascasarjana', 'fkip', 'yayasan', 'masjid', 'kehutanan'])
 const trim: Record<string,string> = {
-  'student-center': '#ed8448', kantin: '#d65156', digicorner: '#ebb24a',
+  'student-center': '#ed8448', kantin: '#d65156', 'kantin-fkom': '#d65156', 'bem-fkom': '#d65156', 'ukm-timbal': '#d65156', digicorner: '#ebb24a',
   'pos-satpam': '#e56252', atm: '#4089be',
 }
 
-// Roof pixels are shared with Satelit. Only the facade extends below them.
+// Roof outlines match the model hit areas. Only the facade extends below them.
 // Depth is illustrative and limited by the clearance to the surrounding streets.
 const depths: Record<string, number> = {
+  fkom: 81, 'kantin-fkom': 37, 'bem-fkom': 37, 'ukm-timbal': 37, 'perpustakaan-fkom': 48, 'lapangan-fkom': 0,
   parkiran: 0, taman: 0, lapangan: 0, 'lapangan-ukm': 0,
   atm: 18, 'pos-satpam': 20, digicorner: 26, ukm: 29, kantin: 37,
   kehutanan: 38, yayasan: 45, masjid: 46, perpustakaan: 48,
-  'student-center': 48, pascasarjana: 47, rektorat: 59, feb: 43, hukum: 50, fkip: 58,
+  'student-center': 48, pascasarjana: 39, rektorat: 59, feb: 43, hukum: 50, fkip: 58,
 }
 const side = .26
 
@@ -43,10 +47,14 @@ function volume(points: string, height: number) {
   return { points, walls, height, order: Math.max(...vertices.map(p => p.y)) }
 }
 
-const sites = buildings.flatMap(b => outlines(b).map((points, index) => ({
-  ...volume(points, depths[b.id] ?? 45), id: b.id, index,
+const volumes = (campus: Campus) => sitesByCampus[campus].flatMap(b => modelOutlines(b).map((points, index) => ({
+  ...volume(points, b.category === 'Laboratorium' ? depths.fkom : depths[b.id] ?? 45), id: b.id, index,
 }))).sort((a,b) => a.order - b.order)
-const neighbors = contextRoofs.map(points => volume(points, 5)).sort((a,b) => a.order - b.order)
+const campusSites = { 1: volumes(1), 2: volumes(2) }
+const neighbors = {
+  1: contextRoofs.map(points => volume(points, 5)),
+  2: pramukaNeighbors.map(points => volume(points, 12)),
+}
 type Shape = ReturnType<typeof volume>
 
 function Facade({id, width, height, sunny}: {id: string; width: number; height: number; sunny: boolean}) {
@@ -82,7 +90,8 @@ function Facade({id, width, height, sunny}: {id: string; width: number; height: 
   </>
 }
 
-function Block({ shape, id, index = 0 }: { shape: Shape; id?: string; index?: number }) {
+type BlockProps = { shape: Shape; id?: string; index?: number }
+function Walls({ shape, id }: BlockProps) {
   const { points, walls, height } = shape
   return (
     <g data-wall={id}>
@@ -91,6 +100,13 @@ function Block({ shape, id, index = 0 }: { shape: Shape; id?: string; index?: nu
         {id ? <Facade id={id} width={wall.width} sunny={wall.sunny} height={height} /> :
           <rect width={wall.width} height={height} fill={wall.sunny ? '#e2e4e8' : '#c9cdd3'} />}
       </g>)}
+    </g>
+  )
+}
+
+function Roof({shape: {points}, id, index = 0}: BlockProps) {
+  return (
+    <g data-roof={id}>
       <polygon data-model-location={id} points={points}
         fill={id ? (id === 'masjid' ? '#d6e7df' : 'url(#terrace)') : '#e9eaec'} />
       {id && <RoofDetail id={id} index={index} points={points} />}
@@ -98,7 +114,12 @@ function Block({ shape, id, index = 0 }: { shape: Shape; id?: string; index?: nu
   )
 }
 
-function Grounds() {
+function Block(props: BlockProps) {
+  return <><Walls {...props} /><Roof {...props} /></>
+}
+
+function Grounds({ campus }: {campus: Campus}) {
+  const sites = campusSites[campus]
   return (
     <g pointerEvents="none">
       {sites.filter(s => !s.walls.length).map(s =>
@@ -106,19 +127,23 @@ function Grounds() {
           fill={s.id === 'taman' ? '#bad985' : s.id === 'parkiran' ? '#9ba5af' : '#f1a354'}
           stroke="#fafaf9" strokeWidth="5" />
       )}
-      <g stroke="white" fill="none" strokeWidth="4">
-        {['translate(3102 135) rotate(5)', 'translate(3050 281) rotate(4)', 'translate(2880 500) rotate(3)'].map((t, i) =>
+      {campus === 2 ? <g transform={pramukaTransform} fill="none" stroke="#fff" strokeWidth="3">
+        <g transform={`translate(${courtBox.x} ${courtBox.y}) scale(${courtBox.width/400} ${courtBox.height/160})`}>
+          <path d="M5 5H395V155H5Z M200 5V155 M5 34H65V126H5 M395 34H335V126H395" />
+          <circle cx="200" cy="80" r="28" />
+        </g>
+      </g> : <g transform={planTransform} stroke="white" fill="none" strokeWidth="1.3">
+        {['translate(496 66) rotate(-2)', 'translate(493 126) rotate(-2)', 'translate(452 235)'].map((t,i) =>
           <g key={t} transform={t} opacity=".85">
-            <path d={i === 2 ? 'M0 0h416' : 'M0 0h512'} />
-            {Array.from({ length: i === 2 ? 14 : 17 }, (_, k) => <path key={k} d={`M${32*k} 0v51`} />)}
+            <path d={i === 2 ? 'M0 0h130' : 'M0 0h156'} />
+            {Array.from({length:i === 2 ? 11 : 13}, (_,k) => <path key={k} d={`M${13*k} 0v23`} />)}
           </g>)}
-        <path d="M3160 241l369 28" strokeDasharray="18 16" />
-        <path d="M3350 885l230 6" strokeLinecap="round" strokeWidth="19" />
-        <circle cx="3462" cy="889" r="23" fill="#7ea594" strokeWidth="9" />
-        {/* Courts follow the two distinct perspectives of the aerial image. */}
-        {['matrix(.91 .025 .01 .61 4240 909)', 'matrix(.95 .03 .09 .94 5264 1144)',
-          'matrix(.95 .03 .09 .94 5280 1340)'].map(transform =>
-          <g key={transform} transform={transform}>
+        <path d="M488 109l157 -5" strokeDasharray="6 6" />
+        <path d="M594 387l71 6" strokeLinecap="round" strokeWidth="5" />
+        <circle cx="632" cy="390" r="7" fill="#7ea594" strokeWidth="2" />
+        {['matrix(.26 0 0 .32 855 384)', 'matrix(.25 0 0 .43 1139 474)',
+          'matrix(.25 0 0 .43 1140 552)'].map(transform =>
+          <g key={transform} transform={transform} strokeWidth="4">
             <rect width="400" height="160" fill="#ffae56" />
             <path d="M0 55H58V105H0Z M400 55H342V105H400Z" stroke="none" fill="#419fa7" />
             <path d="M0 0H400V160H0Z M200 0V160 M0 55H58V105H0 M400 55H342V105H400 M0 9A71 71 0 0 1 0 151 M400 9A71 71 0 0 0 400 151" />
@@ -127,27 +152,34 @@ function Grounds() {
             <circle cx="342" cy="80" r="18" />
           </g>,
         )}
-      </g>
+      </g>}
     </g>
   )
 }
 
 // Static geometry is independent of hover state, pointer motion and zoom.
-export const CampusModel = memo(function CampusModel() {
+export const CampusModel = memo(function CampusModel({campus}: {campus: Campus}) {
+  const sites = campusSites[campus]
+  const blocks = sites.filter(s => s.walls.length > 0)
   return (
     <g className="campus-model" aria-hidden="true">
       <Materials />
-      <Landscape />
-      <g transform={`scale(${previewScale})`} pointerEvents="none">
-        {neighbors.map(shape => <Block key={shape.points} shape={shape} />)}
+      {campus === 1 ? <Landscape /> : <PramukaLandscape />}
+      <g transform={planTransform} pointerEvents="none">
+        {neighbors[campus].map(shape => <Block key={shape.points} shape={shape} />)}
       </g>
-      <Grounds />
+      <Grounds campus={campus} />
       <g pointerEvents="none" fill="#263448" opacity=".28" filter="url(#building-shadow)">
         {sites.filter(s => s.height > 0).map(s =>
           <polygon key={s.points} points={s.points} transform={`translate(${s.height*.52} ${s.height*1.15})`} />)}
       </g>
-      <Trees />
-      {sites.filter(s => s.walls.length > 0).map(shape =>
+      {campus === 1 && <Trees />}
+      {/* Adjacent FKOM rooms share a continuous roof plane. Draw all walls
+          below it, so the facade of one room cannot cut into the next. */}
+      {campus === 2 ? <>
+        {blocks.map(shape => <Walls key={shape.points} shape={shape} id={shape.id} />)}
+        {blocks.map(shape => <Roof key={shape.points} shape={shape} id={shape.id} index={shape.index} />)}
+      </> : blocks.map(shape =>
         <Block key={shape.points} id={shape.id} index={shape.index} shape={shape} />)}
     </g>
   )

@@ -1,13 +1,22 @@
 import { useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
-import { TransformComponent, TransformWrapper, type ReactZoomPanPinchRef } from 'react-zoom-pan-pinch'
-import { buildings, outlines, type Building, type Filter, type Point } from '../data/buildings'
-import { getCamera, type Size } from '../camera'
+import { createPortal } from 'react-dom'
+import type { Map as MapLibreMap } from 'maplibre-gl'
+import { ArrowUpRight, ArrowLeft, ZoomIn } from 'lucide-react'
+import { allLocations, sitesByCampus, studentRoofCenter, outlines, type Building, type Filter, type Point } from '../data/buildings'
+import { grid, onPlan, planTransform, type Campus } from '../data/geo'
+import { modelOutlines } from '../data/pramukaPlan'
+import { control, getCamera } from '../camera'
 import { svgPoints, toImagePoint } from '../geometry'
 import { MapTools } from './MapTools'
 import { BuildingIcon } from './Icons'
 import { CampusModel } from './CampusModel'
+import { SatelliteLayer } from './SatelliteLayer'
 
 type Props = {
+  campus: Campus
+  setFlying: (value: boolean) => void
+  onSwitch: () => void
+  onShowLabs: () => void
   selected: Building | null
   onSelect: (building: Building) => void
   filter: Filter
@@ -17,73 +26,140 @@ type Props = {
   onPoint: (point: Point) => void
   onReset: () => void
   revision: number
+  onSatelliteFailure: () => void
+}
+
+const gateways = {
+  1: {
+    pin: onPlan(618, 1006),
+    path: 'M617 885L615 1277 M430 1281L826 1273',
+    title: 'Kampus 2 · FKOM',
+  },
+  2: {
+    pin: onPlan(905, 290),
+    path: 'M481 134L1059 336 1298 424 M897 291L848 412',
+    title: 'Kampus 1',
+  },
 }
 
 const viewport = () => ({ width: window.innerWidth, height: window.innerHeight })
-const defaultSize = { width: 1600, height: 1000 }
 
 function locationAt(target: EventTarget) {
   if (!(target instanceof Element)) return
   const id = target.getAttribute('data-location') ?? target.closest('[data-wall]')?.getAttribute('data-wall')
-  return id ? buildings.find(b => b.id === id) : undefined
+  return id ? allLocations.find(b => b.id === id) : undefined
 }
 
 export function CampusMap(props: Props) {
-  const { selected, filter, model, tracing, points, onPoint, onSelect } = props
+  const { campus, setFlying, selected, filter, model, tracing, points, onPoint, onSelect } = props
+  const buildings = sitesByCampus[campus]
+  const gate = gateways[campus]
+  const lastCampus = useRef(campus)
   const [view, setView] = useState(viewport)
-  const [image, setImage] = useState<Size>(defaultSize)
-  const [source, setSource] = useState('/uniku-hd.webp')
-  const [error, setError] = useState(false)
+  const [map, setMap] = useState<MapLibreMap | null>(null)
   const [hover, setHover] = useState<Building | null>(null)
   const [showNames, setShowNames] = useState(true)
+  const gatePin = campus === 1 && view.width < 768 ? onPlan(618, 1150) : gate.pin
   const tooltip = useRef<HTMLDivElement>(null)
   const [preview, setPreview] = useState<Point | null>(null)
-  const camera = useRef<ReactZoomPanPinchRef>(null)
   const labels = useRef<HTMLDivElement>(null)
   const scene = useRef<HTMLDivElement>(null)
   const zoomText = useRef<HTMLOutputElement>(null)
   const pointer = useRef<Point | null>(null)
   const resized = useRef(true)
-  const ready = image !== defaultSize
-  const { width, height, unit, pose, minimum, inset } = useMemo(
-    () => getCamera(view, image, selected, filter), [view, image, selected, filter],
-  )
+  const { home, target, inset } = useMemo(() => getCamera(view, selected, filter, campus), [view, selected, filter, campus])
   const active = tracing ? null : hover ?? selected
   const matches = (b: Building) => filter === 'Semua' || filter === b.category
-
-  function clearHover() {
-    setHover(null)
-  }
+  const lit = active ? [active] : filter === 'Semua' ? [] : buildings.filter(matches)
+  const highlighted = lit.map(b => b.id).join(',')
+  const roofPoints = model ? modelOutlines : outlines
+  const cutouts = lit.flatMap(roofPoints).map(points => 'M' + points + 'Z').join('')
+  const dimmer = 'M-100000 -100000H100000V100000H-100000Z' + cutouts
+  const previewPoints = svgPoints(preview ? [...points, preview] : points)
 
   useLayoutEffect(() => {
-    const resize = () => {
-      resized.current = true
-      setView(viewport())
-    }
+    const resize = () => { resized.current = true; setView(viewport()) }
     window.addEventListener('resize', resize)
     return () => window.removeEventListener('resize', resize)
   }, [])
 
   useLayoutEffect(() => {
-    if (!ready) return
-    clearHover()
+    if (!map) return
+    setHover(null)
+    map.resize()
     const instant = resized.current || matchMedia('(prefers-reduced-motion: reduce)').matches
-    camera.current?.setTransform(pose.x, pose.y, pose.scale, instant ? 0 : 650, 'easeInOutCubic')
-    if (instant) updateScale(pose.scale)
+    const changed = campus !== lastCampus.current
+    lastCampus.current = campus
     resized.current = false
-  }, [ready, pose.x, pose.y, pose.scale, props.revision, view])
+    if (!changed || instant) {
+      setFlying(false)
+      map.easeTo({...target, duration: instant ? 0 : 640})
+      return
+    }
+    // The native flight follows the real ground track, including the scale
+    // change between the two surveys. Stop any earlier ease before listening.
+    map.stop()
+    setFlying(true)
+    const landed = () => setFlying(false)
+    map.once('moveend', landed)
+    map.flyTo({
+      bearing: home.bearing, ...target, duration: 3300,
+      minZoom: view.width < 768 ? 13.45 : 14.65,
+      easing: t => t * t * (3 - 2 * t),
+    })
+    return () => { map.off('moveend', landed) }
+  }, [map, campus, home, target, props.revision, setFlying, view.width])
 
-  // Keep labels at screen size without re-rendering React on each animation frame.
-  function updateScale(scale: number) {
-    scene.current?.style.setProperty('--inverse', String(1 / scale))
-    labels.current?.classList.toggle('compact', unit * scale < 0.173)
-    labels.current?.classList.toggle('detailed', unit * scale > 0.35)
-    const percent = Math.round(scale * 100) + '%'
-    if (zoomText.current && zoomText.current.value !== percent) zoomText.current.value = percent
-  }
+  useLayoutEffect(() => {
+    if (!map) return
+    function syncLayers() {
+      if (!map?.getLayer('imagery')) return
+      for (const layer of ['imagery', 'region']) {
+        map.setLayoutProperty(layer, 'visibility', model ? 'none' : 'visible')
+      }
+      for (const layer of ['campus-fill', 'campus-line']) {
+        map.setFilter(layer, ['in', 'id', ...(model ? [''] : highlighted.split(','))])
+      }
+    }
+    syncLayers()
+    map.on('style.load', syncLayers)
+    return () => { map.off('style.load', syncLayers) }
+  }, [map, highlighted, model])
+
+  useLayoutEffect(() => {
+    if (!map) return
+    const anchors = control(campus)
+    labels.current?.style.setProperty('--roof-x', studentRoofCenter.x + 'px')
+    labels.current?.style.setProperty('--roof-y', studentRoofCenter.y + 'px')
+    const position = () => {
+      if (!scene.current) return
+      const [o, x, y] = anchors.map(p => map.project(p))
+      const a = (x.x-o.x)/grid.width, b = (x.y-o.y)/grid.width
+      const c = (y.x-o.x)/grid.height, d = (y.y-o.y)/grid.height
+      const scale = Math.hypot(a,b)
+      const style = scene.current.style
+      style.transform = `matrix(${a},${b},${c},${d},${o.x},${o.y})`
+      style.setProperty('--inverse', String(1/scale))
+      style.setProperty('--counter', `${-Math.atan2(b,a)}rad`)
+      labels.current?.classList.toggle('compact', scale < .185)
+      // Keep labels for the three adjacent rooms legible at low zoom or sideways.
+      labels.current?.classList.toggle('stack-rooms', scale < .185 || Math.abs(b) > scale * .6)
+      labels.current?.classList.toggle('detailed', scale > .35)
+      labels.current?.classList.toggle('lab-overview', scale < .175)
+      labels.current?.classList.toggle('lab-sideways', Math.abs(b) > scale * .45)
+      const percent = Math.round(100 * 2 ** (map.getZoom() - home.zoom)) + '%'
+      if (zoomText.current && zoomText.current.value !== percent) zoomText.current.value = percent
+      map.getContainer().parentElement?.style.setProperty('--north', `${-map.getBearing() - 45}deg`)
+    }
+    const moving = () => { setHover(null); setPreview(null); pointer.current = null }
+    position()
+    map.on('move', position)
+    map.on('movestart', moving)
+    return () => { map.off('move', position); map.off('movestart', moving) }
+  }, [map, home, tracing, campus])
 
   function showTooltip(event: PointerEvent, building: Building) {
-    if (event.pointerType !== 'mouse' || event.buttons || tracing) return
+    if (event.pointerType !== 'mouse' || event.buttons || tracing || map?.isMoving()) return
     setHover(building)
     if (tooltip.current) {
       const x = Math.min(view.width - 270, event.clientX + 18)
@@ -92,89 +168,88 @@ export function CampusMap(props: Props) {
     }
   }
 
-  const lit = active ? [active] : filter === 'Semua' ? [] : buildings.filter(matches)
-  const cutouts = lit.flatMap(outlines).map(points => 'M' + points + 'Z').join('')
-  const dimmer = 'M0 0H' + image.width + 'V' + image.height + 'H0Z' + cutouts
-  const previewPoints = svgPoints(preview ? [...points, preview] : points)
   return (
     <div className={'map' + (tracing ? ' tracing' : '')} aria-label="Peta interaktif kampus">
-      <TransformWrapper ref={camera} minScale={minimum} maxScale={Math.max(8, 3 / unit)}
-        centerZoomedOut disablePadding alignmentAnimation={{ disabled: true, sizeX: 0, sizeY: 0 }}
-        zoomAnimation={{ disabled: true }} doubleClick={{ disabled: true }} wheel={{ smoothStep: 0.0016 }}
-        panning={{ velocityDisabled: true }} onTransformed={(_, state) => updateScale(state.scale)}
-        onZoomStart={clearHover} onPanning={clearHover} onPinchingStart={() => { pointer.current = null }}>
-        <TransformComponent wrapperStyle={{ width: '100%', height: view.height - inset, top: inset }}>
-          <div ref={scene} className={'scene' + (model ? ' model' : '')} style={{ width, height, opacity: ready ? 1 : 0 }}
+      <div className="satellite" style={{top: inset}}>
+        <SatelliteLayer initial={home} onReady={setMap} onFailure={props.onSatelliteFailure} />
+        {map && createPortal(
+          <div ref={scene} className={'scene' + (model ? ' model' : '')} style={{width:grid.width,height:grid.height}}
             onPointerDown={e => {
-              pointer.current = e.isPrimary && e.button === 0 ? { x: e.clientX, y: e.clientY } : null
-              clearHover()
+              pointer.current = e.isPrimary && e.button === 0 ? {x:e.clientX, y:e.clientY} : null
+              setHover(null)
             }}
             onPointerMove={e => {
               const start = pointer.current
-              if (start && Math.hypot(e.clientX - start.x, e.clientY - start.y) > 5) pointer.current = null
+              if (start && Math.hypot(e.clientX-start.x, e.clientY-start.y)>5) pointer.current = null
             }}
             onPointerCancel={() => { pointer.current = null }}
             onClickCapture={e => { if (e.detail && !pointer.current) e.stopPropagation() }}>
-            <img src={source} draggable={false} alt="Foto udara Universitas Kuningan" aria-hidden={model}
-              onLoad={e => setImage({ width: e.currentTarget.naturalWidth, height: e.currentTarget.naturalHeight })}
-              onError={() => source.endsWith('.webp') ? setSource('/uniku.jpg') : setError(true)} />
-            {ready && <>
-              <svg className="overlay" viewBox={`0 0 ${image.width} ${image.height}`}
-                onPointerMove={e => {
-                  if (!tracing) {
-                    const building = locationAt(e.target)
-                    if (building) showTooltip(e, building)
-                    else if (hover) clearHover()
-                  } else if (points.length && !e.buttons && e.pointerType === 'mouse') {
-                    setPreview(toImagePoint(e.currentTarget, e.clientX, e.clientY))
-                  }
-                }}
-                onPointerLeave={() => { setPreview(null); clearHover() }}
-                onClick={e => {
-                  if (tracing) {
-                    const point = toImagePoint(e.currentTarget, e.clientX, e.clientY)
-                    if (point) onPoint(point)
-                    setPreview(null)
-                  } else {
-                    const building = locationAt(e.target)
-                    if (building) onSelect(building)
-                  }
-                }}>
-                {model && <CampusModel />}
-                {tracing ? <g pointerEvents="none" stroke="#ffc042" style={{ strokeWidth: `calc(${2 / unit}px * var(--inverse, 1))` }}>
-                  <polygon points={previewPoints} fill="#f59e0b44" />
-                  {points.map((p, i) => <circle key={i} cx={p.x} cy={p.y} style={{ r: `calc(${4 / unit}px * var(--inverse, 1))` }} fill="#101621" />)}
-                </g> : <>
-                  {lit.length > 0 && <path pointerEvents="none" d={dimmer} fillRule="evenodd" fill="#000" opacity=".45" />}
-                  {buildings.flatMap(b => outlines(b).map(roof => <polygon key={roof} data-location={b.id} points={roof}
-                    className={lit.includes(b) ? 'roof highlighted' : 'roof'}
-                    strokeWidth={(lit.includes(b) ? 2 : 1.4) / unit} />))}
-                </>}
-              </svg>
-              {!tracing && <div className="labels" ref={labels} hidden={model && !showNames}>
-                {buildings.map(b => (
-                  <div key={b.id} className={'anchor' + (active === b ? ' current' : '')}
-                    style={{ left: b.center.x * unit, top: b.center.y * unit }}
-                    hidden={!matches(b) && active !== b || !!selected && active !== b && selected !== b}>
-                    <button className="map-label" data-id={b.id} aria-label={b.name}
-                      onPointerMove={e => showTooltip(e, b)}
-                      onPointerLeave={clearHover} onClick={() => onSelect(b)}>
-                      <i><BuildingIcon id={b.id} size={21} /></i><span>{b.label}</span>
-                    </button>
-                  </div>
-                ))}
-              </div>}
-            </>}
-          </div>
-        </TransformComponent>
-        <MapTools zoomText={zoomText} onReset={props.onReset}
-          namesVisible={model && !tracing ? showNames : undefined} onToggleNames={() => setShowNames(value => !value)} />
-      </TransformWrapper>
+            <svg className="overlay" viewBox={`0 0 ${grid.width} ${grid.height}`}
+              onPointerMove={e => {
+                if (tracing) {
+                  if (points.length && !e.buttons) setPreview(toImagePoint(e.currentTarget,e.clientX,e.clientY))
+                } else {
+                  const building = locationAt(e.target)
+                  if (building) showTooltip(e, building)
+                  else if (hover) setHover(null)
+                }
+              }}
+              onPointerLeave={() => { setPreview(null); setHover(null) }}
+              onClick={e => {
+                if (tracing) {
+                  const point = toImagePoint(e.currentTarget, e.clientX, e.clientY)
+                  if (point) onPoint(point)
+                  setPreview(null)
+                } else {
+                  const building = locationAt(e.target)
+                  if (building) onSelect(building)
+                }
+              }}>
+              {model && <CampusModel campus={campus} />}
+              {!tracing && !selected && <path className="gate-road" transform={planTransform}
+                d={gate.path} fill="none" stroke="transparent" strokeWidth="40" strokeLinecap="round"
+                onClick={props.onSwitch} />}
+              {tracing ? <g pointerEvents="none" stroke="#ffc042" style={{strokeWidth:'calc(2px * var(--inverse))'}}>
+                <polygon points={previewPoints} fill="#f59e0b44" />
+                {points.map((p,i) => <circle key={i} cx={p.x} cy={p.y} style={{r:'calc(4px * var(--inverse))'}} fill="#101621" />)}
+              </g> : <>
+                {lit.length > 0 && <path pointerEvents="none" d={dimmer} fillRule="evenodd" fill="#000" opacity=".45" />}
+                {buildings.flatMap(b => roofPoints(b).map(roof => <polygon key={roof} data-location={b.id} points={roof}
+                  className={lit.includes(b) ? 'roof highlighted' : 'roof'} strokeWidth="2" vectorEffect="non-scaling-stroke" />))}
+              </>}
+            </svg>
+            {!tracing && <div className="labels" ref={labels} hidden={model && !showNames}>
+              {campus === 2 && !selected && filter === 'Semua' &&
+                <div className="anchor lab-group" style={{left:onPlan(800,565).x, top:onPlan(800,565).y}}>
+                  <button onClick={props.onShowLabs} aria-label="Perbesar laboratorium dan Ruang ASLAB">
+                    <ZoomIn size={14} />Lab &amp; ASLAB
+                  </button>
+                </div>}
+              {buildings.map(b => (
+                <div key={b.id} data-section={b.roofSection} data-lab={b.category === 'Laboratorium' || undefined} className={'anchor' + (active === b ? ' current' : '')}
+                  style={{left:b.center.x,top:b.center.y}}
+                  hidden={!matches(b) && active !== b || !!selected && active !== b && selected !== b}>
+                  <button className="map-label" data-id={b.id} aria-label={b.name}
+                    onPointerMove={e => showTooltip(e,b)} onPointerLeave={() => setHover(null)} onClick={() => onSelect(b)}>
+                    <i><BuildingIcon id={b.id} size={21} /></i><span>{b.label}</span>
+                  </button>
+                </div>
+              ))}
+            </div>}
+            {!tracing && !selected && <div className="anchor gateway" style={{left:gatePin.x,top:gatePin.y}}>
+              <button type="button" onClick={props.onSwitch} className="gate-button" aria-label={'Ke ' + gate.title}>
+                <i>{campus === 1 ? <ArrowUpRight size={17} /> : <ArrowLeft size={17} />}</i>
+                {gate.title}
+              </button>
+            </div>}
+          </div>, map.getCanvasContainer())}
+        {map && <MapTools map={map} zoomText={zoomText} onReset={props.onReset}
+          namesVisible={model && !tracing ? showNames : undefined} onToggleNames={() => setShowNames(value => !value)} />}
+      </div>
       <div className="vignette" />
       <div hidden={!hover} ref={tooltip} role="tooltip" className="tooltip glass top-0 left-0">
         <strong>{hover?.name}</strong><span>{hover?.category}</span>
       </div>
-      {!ready && <div className="loading">{error ? 'Foto kampus tidak dapat dimuat.' : 'Memuat peta kampus…'}</div>}
     </div>
   )
 }

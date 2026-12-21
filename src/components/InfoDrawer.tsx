@@ -1,10 +1,12 @@
 import { Clock3, Crosshair, ScanEye, X } from 'lucide-react'
+import { toLngLat } from '../data/geo'
 import type { Building } from '../data/buildings'
 import { BuildingIcon } from './Icons'
 
 type Props = { building: Building; onClose: () => void; notify: (message: string) => void }
 
 export function InfoDrawer({ building, onClose, notify }: Props) {
+  const [lng, lat] = toLngLat(building.center, building.campus)
   return (
     <aside className="panel info" aria-labelledby="location-title">
       <div className="info-bar flex items-center justify-between">
@@ -13,7 +15,7 @@ export function InfoDrawer({ building, onClose, notify }: Props) {
       </div>
       <h2 id="location-title" className="mt-2 mb-2 text-2xl font-bold tracking-tight">{building.name}</h2>
       <p className="flex items-center gap-2 font-mono text-xs text-slate-500">
-        <Crosshair size={14} /> X {building.center.x} · Y {building.center.y} px
+        <Crosshair size={14} /> {lat.toFixed(6)}, {lng.toFixed(6)}
       </p>
       <p className="my-4 text-sm leading-relaxed text-slate-700">{building.description}</p>
       <section className="hours">

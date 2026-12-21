@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Box, CircleCheck, List, PenTool, Satellite, X } from 'lucide-react'
-import { buildings, type Building, type Filter, type Point } from './data/buildings'
+import type { Campus } from './data/geo'
+import { allLocations, buildings, pramuka, type Building, type Filter, type Point } from './data/buildings'
 import { CampusMap } from './components/CampusMap'
 import { DevTracer } from './components/DevTracer'
 import { DirectoryPanel } from './components/DirectoryPanel'
@@ -8,7 +9,11 @@ import { InfoDrawer } from './components/InfoDrawer'
 import { TourControls } from './components/TourControls'
 
 export default function App() {
+  const [campus, setCampus] = useState<Campus>(1)
+  const [flying, setFlying] = useState(false)
+  const [tour, setTour] = useState(allLocations)
   const [model, setModel] = useState(false)
+  const showModel = model && !flying
   const [directory, setDirectory] = useState(false)
   const [filter, setFilter] = useState<Filter>('Semua')
   const [selected, setSelected] = useState<Building | null>(null)
@@ -19,6 +24,11 @@ export default function App() {
   const [toast, setToast] = useState<{ message: string } | null>(null)
   const notify = (message: string) => setToast({ message })
 
+  const satelliteFailed = useCallback(() => {
+    setModel(true)
+    setToast({ message: 'Citra satelit tidak dapat dimuat. Maket tetap tersedia. Pilih Satelit untuk mencoba lagi.' })
+  }, [])
+
   function reset(nextFilter: Filter = 'Semua') {
     setDirectory(false)
     setStep(null)
@@ -26,8 +36,21 @@ export default function App() {
     setFilter(nextFilter)
     setRevision(r => r + 1)
   }
+  function switchCampus() {
+    reset()
+    setCampus(campus === 1 ? 2 : 1)
+    setPoints([])
+  }
+  function tourStep(index: number | null) {
+    if (index === null) return reset()
+    const route = step === null && campus === 2 ? [...pramuka, ...buildings]
+      : step === null ? allLocations : tour
+    setTour(route)
+    focus(route[index], index)
+  }
   function focus(building: Building, index: number | null = null) {
     setDirectory(false)
+    setCampus(building.campus ?? 1)
     setSelected(building)
     setStep(index)
     if (index !== null || filter !== building.category) setFilter('Semua')
@@ -38,6 +61,7 @@ export default function App() {
     if (tracing) url.searchParams.delete('dev')
     else url.searchParams.set('dev', 'true')
     history.replaceState(null, '', url)
+    setPoints([])
     setTracing(!tracing)
     reset()
   }
@@ -57,8 +81,8 @@ export default function App() {
         else reset(filter)
       }
       if (step !== null) {
-        if (e.key === 'ArrowRight' && step < buildings.length - 1) focus(buildings[step + 1], step + 1)
-        if (e.key === 'ArrowLeft' && step > 0) focus(buildings[step - 1], step - 1)
+        if (e.key === 'ArrowRight' && step < tour.length - 1) tourStep(step + 1)
+        if (e.key === 'ArrowLeft' && step > 0) tourStep(step - 1)
       }
     }
     window.addEventListener('keydown', onKey)
@@ -66,9 +90,9 @@ export default function App() {
   })
 
   return (
-    <main data-mode={model ? 'model' : 'satellite'} className={'app' + (selected ? ' focused' : '') + (step !== null ? ' touring' : '') + (directory ? ' browsing' : '')}>
-      <CampusMap selected={selected} onSelect={b => focus(b, step === null ? null : buildings.indexOf(b))}
-        model={model} filter={filter} tracing={tracing} points={points}
+    <main data-campus={campus} data-flying={flying} data-mode={showModel ? 'model' : 'satellite'} className={'app' + (selected ? ' focused' : '') + (step !== null ? ' touring' : '') + (directory ? ' browsing' : '')}>
+      <CampusMap campus={campus} setFlying={setFlying} onSwitch={switchCampus} onShowLabs={() => reset('Laboratorium')} onSatelliteFailure={satelliteFailed} selected={selected} onSelect={b => focus(b, step === null ? null : tour.indexOf(b))}
+        model={showModel} filter={filter} tracing={tracing} points={points}
         onPoint={p => setPoints(previous => [...previous, p])} onReset={() => reset()} revision={revision} />
       <header>
         <div className="brand">
@@ -89,10 +113,18 @@ export default function App() {
         </div>
       </header>
       {directory && <DirectoryPanel onSelect={focus} onClose={() => setDirectory(false)} />}
-      {selected && <InfoDrawer key={selected.id} building={selected} onClose={() => reset(filter)} notify={notify} />}
+      {!flying && selected && <InfoDrawer key={selected.id} building={selected} onClose={() => reset(filter)} notify={notify} />}
       {tracing ? <DevTracer points={points} setPoints={setPoints} onClose={toggleTracer} notify={notify} /> :
-        <TourControls filter={filter} onFilter={reset} step={step} onStep={i => i === null ? reset() : focus(buildings[i], i)} />}
-      <span className="credit">Google Earth</span>
+        <TourControls campus={campus} filter={filter} onFilter={reset} step={step} onStep={tourStep} />}
+      {flying && <div className="flight" role="status">
+        <div><span>Universitas Kuningan</span><strong>{campus === 2 ? 'Kampus 2 · FKOM' : 'Kampus 1'}</strong>
+          <p>{campus === 2 ? 'Jalan Pramuka' : 'Jalan Cut Nyak Dhien'}</p>
+        </div>
+      </div>}
+      {!showModel && <span className="credit">
+        <a href="https://maplibre.org/" target="_blank" rel="noreferrer">MapLibre</a>
+        {' · '}<a href="https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9" target="_blank" rel="noreferrer">Powered by Esri · World Imagery</a>
+      </span>}
       {!tracing && <button title="Dev Tracer" aria-label="Dev Tracer" className="dev-button" onClick={toggleTracer}><PenTool size={16} /></button>}
       {toast && <div role="status" className="toast glass">
         <CircleCheck className="shrink-0 text-amber-400" size={19} />{toast.message}

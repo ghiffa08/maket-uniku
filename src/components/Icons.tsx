@@ -1,9 +1,15 @@
 import {
+  Camera, PencilRuler, CodeXml, Clapperboard, AppWindow, Terminal, UserRoundCog,
   Building2, CircleParking, CreditCard, ShieldCheck, Monitor, TreePine, BookOpen, ChartNoAxesCombined, GraduationCap, Landmark, Library, MoonStar,
-  Presentation, Scale, Trees, Users, Utensils, Volleyball, Theater, Dribbble,
+  Presentation, Scale, Trees, Users, UsersRound, Utensils, Volleyball, Theater, Dribbble,
 } from 'lucide-react'
 
 const icons: Record<string, typeof Landmark> = {
+  'lab-fotografi': Camera, 'lab-gambar': PencilRuler, 'lab-rpl': CodeXml,
+  'lab-multimedia': Clapperboard, 'lab-aplikasi': AppWindow, 'lab-pemrograman': Terminal,
+  aslab: UserRoundCog,
+  'bem-fkom': Users, 'ukm-timbal': UsersRound,
+  fkom: Monitor, 'kantin-fkom': Utensils, 'perpustakaan-fkom': BookOpen, 'lapangan-fkom': Volleyball,
   atm: CreditCard, 'pos-satpam': ShieldCheck,
   yayasan: Building2, parkiran: CircleParking, digicorner: Monitor, kehutanan: TreePine,
   rektorat: Landmark, feb: ChartNoAxesCombined, hukum: Scale, fkip: Presentation,

@@ -66,10 +66,17 @@ header {
 
 .map, .overlay, .vignette, .labels { position: absolute; inset: 0; width: 100%; height: 100%; }
 .map { touch-action: none; user-select: none; }
-.scene { position: relative; cursor: grab; }
+.scene { position: absolute; top: 0; left: 0; transform-origin: 0 0; cursor: grab; font-family: var(--font-sans); }
+.overlay { overflow: visible; }
+.rotation button:nth-child(2) svg { transform: rotate(var(--north)); }
+.app[data-mode="model"] .maplibregl-canvas { visibility: hidden; }
 .scene:active { cursor: grabbing; }
-.scene > img { display: block; width: 100%; height: 100%; pointer-events: none; }
-.model > img { visibility: hidden; }
+.satellite { position: absolute; inset: 0; }
+.satellite-layer { width: 100%; height: 100%; }
+.satellite-loading {
+  position: absolute; top: 1rem; left: 50%; transform: translateX(-50%);
+  background: #101924db; border-radius: 2rem; padding: .55rem 1rem; font-size: 12px; white-space: nowrap;
+}
 .model [data-wall] { cursor: pointer; }
 .tracing .campus-model { pointer-events: none; }
 .vignette {
@@ -77,7 +84,8 @@ header {
   background: linear-gradient(to bottom, #03091260, transparent 13%, transparent 78%, #030912a8);
 }
 .roof { cursor: pointer; fill: transparent; stroke: transparent; stroke-linejoin: round; transition: fill .2s, stroke .2s; }
-.roof.highlighted {
+[data-campus="2"] .model .roof { stroke-linejoin: miter; }
+.model .roof.highlighted {
   fill: rgb(245 158 11 / 30%);
   stroke: #fbbf24;
   filter: drop-shadow(0 0 5px #f59e0baf);
@@ -85,7 +93,7 @@ header {
 .tracing .scene { cursor: crosshair; }
 .tracing .vignette { display: none; }
 .labels { pointer-events: none; }
-.anchor { position: absolute; transform: scale(var(--inverse, 1)); transform-origin: 0 0; }
+.anchor { position: absolute; transform: rotate(var(--counter, 0rad)) scale(var(--inverse, 1)); transform-origin: 0 0; }
 .map-label {
   pointer-events: auto;
   position: absolute;
@@ -119,7 +127,6 @@ header {
 .compact .map-label i { width: 37px; height: 37px; }
 .tooltip { position: absolute; z-index: 3; pointer-events: none; padding: 11px 15px; font-size: 13px; max-width: 255px; border-radius: 8px; }
 .tooltip span { display: block; margin-top: 4px; color: var(--accent); font-size: 12px; }
-.loading { position: absolute; inset: 48% 0 auto; text-align: center; color: #cbd5e1; }
 .map-tools, .dev-button, .credit { position: absolute; bottom: calc(var(--footer) + 20px); right: var(--edge); }
 .map-tools { right: calc(var(--edge) + 52px); z-index: 2; display: flex; gap: 9px; }
 .tool-group { display: flex; align-items: center; overflow: hidden; }
@@ -128,7 +135,8 @@ header {
 .tool-group output { color: white; font: 500 11px var(--font-mono); display: block; text-align: center; width: 37px; }
 .focused .map-tools, .focused .dev-button { display: none; }
 .tracing .map-tools { right: var(--edge); bottom: var(--edge); }
-.credit { left: var(--edge); right: auto; font: 500 13px Arial, sans-serif; text-shadow: var(--shadow); pointer-events: none; }
+.credit { left: var(--edge); right: auto; font: 500 12px Arial, sans-serif; text-shadow: var(--shadow); }
+.credit a:hover { text-decoration: underline; }
 
 .dock {
   position: absolute;
@@ -385,7 +393,7 @@ header {
 }
 .app[data-mode="model"] .map { background: var(--paper); }
 .app[data-mode="model"] .vignette { display: none; }
-.app[data-mode="model"] .brand, .app[data-mode="model"] .credit {
+.app[data-mode="model"] .brand {
   color: var(--ink);
   text-shadow: 0 0 3px white, 0 1px 8px #fff;
 }
@@ -434,5 +442,134 @@ header {
 @media (max-width: 767px) {
   .app[data-mode="model"] .map-tools { right: 58px; }
   .app[data-mode="model"] .tracing .map-tools { right: var(--edge); }
-  .app[data-mode="model"] .credit { bottom: calc(var(--footer) + 64px + env(safe-area-inset-bottom)); }
+  .credit { bottom: calc(var(--footer) + 64px + env(safe-area-inset-bottom)); }
+  .focused .credit, .tracing .credit { top: 5px; bottom: auto; left: auto; right: var(--edge); }
+  .satellite-loading { top: .25rem; }
+}
+
+@media (max-width: 767px) {
+  .map-tools .rotation { position: absolute; bottom: 49px; right: -45px; }
+  .app[data-mode="model"] .map-tools .rotation { right: -42px; }
+  .credit { max-width: calc(100vw - 160px); }
+  .tracing .map-tools .rotation { right: 0; }
+}
+
+/* The gate marker stays upright as the ground plane turns. */
+.gate-road { cursor: pointer; pointer-events: stroke; }
+.gate-button {
+  position: absolute; white-space: nowrap; transform: translate(-20px, -50%);
+  background: #0b1726ed; color: white; padding: 6px 15px 6px 6px;
+  border-radius: 32px; border: 1px solid #ffc252bb; font-weight: 700; font-size: 13px;
+  box-shadow: 0 2px 12px #0005; line-height: 1.3;
+}
+.gate-button i {
+  background: var(--accent); color: #111c29; width: 26px; height: 26px;
+  border-radius: 50%; display: grid; place-items: center;
+}
+.gate-button:hover, .gate-button:focus-visible { background: #203449; box-shadow: 0 0 0 5px #ffba2738; }
+.overlay:has(.gate-road:hover) ~ .gateway i { box-shadow: 0 0 0 6px #ffba2744; }
+
+[data-campus="2"] .filters { gap: clamp(12px, 4vw, 48px); }
+@media (max-width: 767px) {
+  [data-campus="2"] .filters { gap: 0; }
+}
+@media (max-width:767px), (max-height:510px) {
+  .gate-button { transform: translate(-50%,-50%); font-size: 11px; padding: 4px 11px 4px 4px; gap: 5px; }
+  .gate-button i { width: 22px; height: 22px; }
+}
+.flight {
+  position: absolute; inset: 0; z-index: 3; display: grid; place-items: center;
+  background: radial-gradient(ellipse at center, #091a2a1a, #09162299);
+  pointer-events: all; animation: overflight 3.3s both;
+}
+.flight > div {
+  text-align: center; padding: 20px 42px; text-shadow: var(--shadow);
+  background: radial-gradient(ellipse, #08141fbb, transparent 72%);
+}
+.flight span { font: 600 10px var(--font-mono); text-transform: uppercase; letter-spacing: .22em; }
+.flight strong { display: block; font-size: clamp(23px, 3vw, 42px); letter-spacing: -.04em; margin: 3px 0; }
+.flight p { color: #ffd073; font-size: 14px; font-weight: 700; }
+[data-flying="true"] :is(.scene, .map-tools, .dev-button) { visibility: hidden; }
+@keyframes overflight {
+  0%, 100% { opacity: 0; }
+  30%, 68% { opacity: 1; }
+}
+@media (max-width: 767px) {
+  [data-campus="1"] .compact .map-label i { width: 29px; height: 29px; }
+  [data-campus="1"] .compact .map-label svg { width: 15px; }
+  [data-campus="1"] .compact .map-label[data-id="lapangan-ukm"] i { width: 24px; height: 24px; }
+  [data-campus="2"] .compact .map-label span { display: block; }
+}
+/* Soften seams between partial detail tiles and the regional imagery in motion. */
+[data-flying="true"] .maplibregl-canvas { animation: aerial-focus 3.3s both; }
+@keyframes aerial-focus {
+  0%, 100% { filter: none; }
+  28%, 64% { filter: blur(2.5px) saturate(.8); }
+}
+@media (min-width: 768px) {
+  [data-campus="1"]:not(.focused) .model .labels:not(.compact,.detailed) [data-id="yayasan"] {
+    translate: -32px 0;
+  }
+}
+/* The three room labels share a column when their roof is too small. */
+.app:not(.focused) .labels [data-section] .map-label i {
+  width: 26px; height: 26px; box-shadow: 0 0 0 2px #fff3, 0 2px 7px #0005;
+}
+.app:not(.focused) [data-section] .map-label svg { width: 14px; height: 14px; }
+.app:not(.focused) .labels [data-section] .map-label span {
+  display: block; left: auto; right: calc(100% + 7px); top: 50%; transform: translateY(-50%);
+}
+.app:not(.focused) .stack-rooms [data-section] {
+  left: var(--roof-x) !important; top: var(--roof-y) !important;
+}
+.app:not(.focused) .stack-rooms [data-section="-1"] .map-label { translate: 0 -32px; }
+.app:not(.focused) .stack-rooms [data-section="1"] .map-label { translate: 0 32px; }
+.app:not(.focused) .model .labels:not(.compact) [data-section] .map-label span { transform: none; }
+@media (max-width: 380px) {
+  .app:not(.focused) .compact [data-section] .map-label span { font-size: 10px; }
+}
+@media (max-width: 767px) {
+  [data-campus="2"] .compact .map-label[data-id="perpustakaan-fkom"] span { left: auto; right: -20px; transform: none; }
+}
+@media (max-width: 767px) and (max-height: 640px) {
+  [data-campus="2"] .compact .map-label i { width: 29px; height: 29px; }
+
+}
+
+/* Reveal individual lab pins only once they have space on the roof. */
+.lab-group { display: none; }
+.lab-overview .lab-group { display: block; }
+.lab-overview:has(.lab-group) [data-lab] { display: none; }
+.lab-group button {
+  position: absolute; transform: translate(-50%, -50%); pointer-events: auto;
+  border: 1px solid #ffffffc9; border-radius: 20px; padding: 7px 9px;
+  background: #0d1b2aec; color: white; font-size: 11px; font-weight: 700;
+  box-shadow: 0 2px 7px #0004; white-space: nowrap; gap: 5px;
+}
+.lab-group button:hover { color: var(--accent); }
+.app:not(.focused) .labels [data-lab] .map-label { font-size: 11px; }
+.app:not(.focused) .labels [data-lab] .map-label i {
+  width: 28px; height: 28px; box-shadow: 0 0 0 3px #ffffff25, 0 1px 5px #0004;
+}
+.app:not(.focused) .labels [data-lab] .map-label svg { width: 15px; height: 15px; }
+.app:not(.focused) .labels [data-lab] .map-label span { top: calc(100% + 4px); }
+.app:not(.focused) .labels [data-lab] :is([data-id="aslab"],[data-id="lab-gambar"],[data-id="lab-aplikasi"]) span {
+  top: auto; bottom: calc(100% + 4px);
+}
+.app:not(.focused) .labels.lab-sideways [data-lab] .map-label span { display: none; }
+.app:not(.focused) .labels:is(.lab-overview,.lab-sideways) [data-lab] .map-label i { display: grid; }
+.app:not(.focused) .model .labels:not(.detailed) [data-lab] .map-label { font-size: 10px; }
+.app:not(.focused) .model .labels [data-lab] .map-label i { color: white; background: #243548; }
+@media (max-width: 767px) {
+  [data-campus="2"] .compact [data-id="lapangan-fkom"] span { left: auto; right: calc(100% + 6px); transform: translateY(-50%); top: 50%; }
+  [data-campus="2"] .compact [data-id="fkom"] span { left: calc(100% + 6px); transform: translateY(-50%); top: 50%; }
+}
+
+.app:not(.focused) .labels.detailed [data-lab] .map-label { font-size: 14px; }
+.app:not(.focused) .labels.detailed [data-lab] .map-label i { width: 38px; height: 38px; }
+.app:not(.focused) .labels.detailed [data-lab] .map-label svg { width: 19px; height: 19px; }
+.app:not(.focused) .labels.lab-overview [data-lab] .map-label { font-size: 10px; }
+@media (max-width: 360px) {
+  .lab-group button { font-size: 10px; padding: 6px 8px; }
+  .lab-group svg { display: none; }
 }

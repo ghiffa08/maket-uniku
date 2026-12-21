@@ -1,22 +1,70 @@
 import { test, expect, type Page } from '@playwright/test'
-import { buildings, outlines } from '../src/data/buildings'
+import { allLocations, buildings, outlines, pramuka, laboratories, assistantRoom } from '../src/data/buildings'
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
+const tiles = '**/World_Imagery/MapServer/tile/**'
+test.beforeEach(async ({page}) => {
+  // Exercise MapLibre even when the provider is offline. Live imagery is checked separately.
+  await page.route(tiles, route => route.fulfill({
+    contentType: 'image/png',
+    path: 'tests/tile.png',
+  }))
+})
 const map = async (page: Page, path = '/') => {
   await page.goto(path)
   await expect(page.locator('.overlay')).toHaveAttribute('viewBox', '0 0 8192 4044')
 }
 
-test('WebP failure uses the JPEG and maintains native coordinate registration', async ({ page }) => {
-  await page.route('**/uniku-hd.webp', route => route.abort())
+test('MapLibre requests raster tiles and registers every campus polygon', async ({ page }) => {
+  const tile = page.waitForRequest('**/World_Imagery/MapServer/tile/18/**')
   await map(page)
-  await expect(page.locator('.scene img')).toHaveAttribute('src', '/uniku.jpg')
+  expect((await tile).url()).toContain('/tile/18/')
+  await expect(page.locator('.maplibregl-canvas')).toBeVisible()
+  await expect(page.locator('.scene img')).toHaveCount(0)
   for (const b of buildings) {
     const polygons = page.locator('[data-location="' + b.id + '"]')
     await expect(polygons).toHaveCount(outlines(b).length)
     expect(await polygons.evaluateAll((nodes, p) => nodes.some(n =>
       (n as SVGPolygonElement).isPointInFill(new DOMPoint(p.x, p.y))), b.center), b.id).toBeTruthy()
   }
+})
+
+test('tile failure switches to Maket and allows a satellite retry', async ({page}) => {
+  const abort = (route: import('@playwright/test').Route) => route.abort()
+  await page.route(tiles, abort)
+  await map(page)
+  await expect(page.locator('.campus-model')).toBeVisible()
+  await expect(page.locator('.toast')).toContainText('Citra satelit')
+  await page.unroute(tiles, abort)
+  const nextTile = page.waitForRequest(tiles)
+  await button(page, 'Satelit').click()
+  await nextTile
+  await expect(page.locator('.maplibregl-canvas')).toBeVisible()
+})
+
+test('rotation keeps the satellite and Maket aligned with upright labels', async ({page}) => {
+  await map(page)
+  const roof = page.locator('[data-location="rektorat"]')
+  const pin = button(page, 'Gedung Rektorat')
+  const bearing = () => roof.evaluate(node => {
+    const m = (node as SVGPolygonElement).getScreenCTM()!
+    return Math.atan2(m.b,m.a)*180/Math.PI
+  })
+  await button(page,'Putar kanan').click()
+  await expect.poll(bearing).toBeCloseTo(-30, 1)
+  const center = await roof.evaluate((node, c) => {
+    const pt = new DOMPoint(c.x,c.y).matrixTransform((node as SVGPolygonElement).getScreenCTM()!)
+    return {x:pt.x,y:pt.y}
+  }, buildings[0].center)
+  const label = (await pin.boundingBox())!
+  expect(label.x+label.width/2).toBeCloseTo(center.x,0)
+  expect(label.y+label.height/2).toBeCloseTo(center.y,0)
+  await button(page,'Maket').click()
+  await expect.poll(bearing).toBeCloseTo(-30, 1)
+  await button(page,'Arah utara').click()
+  await expect.poll(bearing).toBeCloseTo(-74, 1)
+  await button(page,'Atur ulang peta').click()
+  await expect.poll(bearing).toBeCloseTo(0,1)
 })
 
 test('mode, filters, directory, indoor notice and all tour stops', async ({ page }) => {
@@ -28,10 +76,11 @@ test('mode, filters, directory, indoor notice and all tour stops', async ({ page
   await expect(page.locator('.roof.highlighted')).toHaveCount(7)
   await expect(page.locator('.map-label:visible')).toHaveCount(5)
   await button(page, 'Direktori').click()
-  await expect(page.locator('.location-row')).toHaveCount(buildings.length)
+  await expect(page.locator('.location-row')).toHaveCount(allLocations.length)
   const search = page.getByRole('searchbox')
   await search.fill('FKOM')
-  await expect(page.locator('.location-row')).toHaveCount(0)
+  await expect(page.locator('.location-row')).toHaveCount(12)
+  await expect(page.locator('.location-row').filter({hasText:'Kampus 2'})).toHaveCount(12)
   await search.fill('microteaching')
   await page.locator('.location-row').click()
   await expect(page.locator('.info h2')).toContainText('FKIP')
@@ -40,15 +89,15 @@ test('mode, filters, directory, indoor notice and all tour stops', async ({ page
   await button(page, 'Tutup pesan').click()
   await button(page, 'Tutup informasi').click()
   await button(page, 'Mulai Tur Kampus').click()
-  for (const [index, b] of buildings.entries()) {
+  for (const [index, b] of allLocations.entries()) {
     await expect(page.locator('.info h2')).toHaveText(b.name)
-    await expect(page.locator('.tour')).toContainText(String(index + 1).padStart(2, '0') + ' / ' + buildings.length)
+    await expect(page.locator('.tour')).toContainText(String(index + 1).padStart(2, '0') + ' / ' + allLocations.length)
     if (index === 1) {
       await button(page, 'Sebelumnya').click()
       await expect(page.locator('.info h2')).toHaveText(buildings[0].name)
       await button(page, 'Berikutnya').click()
     }
-    await button(page, index < buildings.length - 1 ? 'Berikutnya' : 'Selesai').click()
+    await button(page, index < allLocations.length - 1 ? 'Berikutnya' : 'Selesai').click()
   }
   await expect(page.locator('.info')).toHaveCount(0)
   await button(page, 'Mulai Tur Kampus').click()
@@ -66,6 +115,7 @@ test('Maket keeps all satellite outlines and the same camera, with clickable unl
   await page.mouse.down()
   await page.mouse.move(680, 480, { steps: 5 })
   await page.mouse.up()
+  await page.waitForTimeout(500) // Finish MapLibre pan inertia.
   // Compare actual screen coordinates, so even a transform on a parent group is detected.
   const corners = (attribute: string) => overlay.locator('[' + attribute + ']').evaluateAll((nodes, key) =>
     nodes.map(node => {
@@ -80,7 +130,7 @@ test('Maket keeps all satellite outlines and the same camera, with clickable unl
   const satellitePixels = await corners('data-location')
   const before = await overlay.boundingBox()
   await button(page, 'Maket').click()
-  await expect(page.locator('.scene img')).toBeHidden()
+  await expect(page.locator('.maplibregl-canvas')).toBeHidden()
   expect(await overlay.boundingBox()).toEqual(before)
   const shapes = await overlay.locator('[data-model-location]').evaluateAll(nodes =>
     nodes.map(node => [node.getAttribute('data-model-location'), node.getAttribute('points')]).sort())
@@ -94,12 +144,12 @@ test('Maket keeps all satellite outlines and the same camera, with clickable unl
   await button(page, 'Sembunyikan nama lokasi').click()
   await expect(page.locator('.labels')).toBeHidden()
   const rect = (await overlay.boundingBox())!
-  await page.mouse.click(rect.x + rect.width * 3402 / 8192, rect.y + rect.height * 1204 / 4044)
+  await page.mouse.click(rect.x + rect.width * 3618 / 8192, rect.y + rect.height * 1551 / 4044)
   await expect(page.locator('.info h2')).toHaveText('Gedung Rektorat')
   const focused = await overlay.boundingBox()
   await button(page, 'Satelit').click()
   expect(await overlay.boundingBox()).toEqual(focused)
-  await expect(page.locator('.scene img')).toBeVisible()
+  await expect(page.locator('.maplibregl-canvas')).toBeVisible()
   await expect(page.locator('.campus-model')).toHaveCount(0)
   await expect(page.locator('.labels')).toBeVisible()
 })
@@ -150,8 +200,8 @@ test('ATM and Pos Satpam are separate stops beside the foundation office', async
 
 test('three FEB roofs share one spotlight and drawer', async ({ page }) => {
   await map(page)
-  for (const [x, y] of [[5240, 692], [5170, 880], [5850, 1340]]) {
-    const box = (await page.locator('.scene img').boundingBox())!
+  for (const [x, y] of [[5020, 920], [5020, 1175], [5520, 1610]]) {
+    const box = (await page.locator('.overlay').boundingBox())!
     const coords = { x: box.x + x * box.width / 8192, y: box.y + y * box.height / 4044 }
     await page.mouse.move(coords.x, coords.y)
     await expect(page.getByRole('tooltip')).toContainText('FEB')
@@ -165,17 +215,19 @@ test('three FEB roofs share one spotlight and drawer', async ({ page }) => {
 test('tracer records native points after zoom and pan, ignores drag, copies centroid', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write'])
   await map(page, '/?dev=true')
-  const img = page.locator('.scene img')
+  const img = page.locator('.overlay')
   const before = (await img.boundingBox())!
   await page.mouse.move(740, 480)
   await page.mouse.wheel(0, -180)
   await expect.poll(async () => (await img.boundingBox())!.width).toBeGreaterThan(before.width)
+  await page.waitForTimeout(500)
   const original = (await img.boundingBox())!
   await page.mouse.down()
   await page.mouse.move(812, 550, { steps: 8 })
   await page.mouse.up()
+  await page.waitForTimeout(500)
   const after = (await img.boundingBox())!
-  expect(after.x - original.x).toBeCloseTo(72, 0)
+  expect(after.x - original.x).toBeGreaterThan(40)
   await expect(page.locator('.tracer textarea')).toHaveValue('')
   const expected: number[][] = []
   for (const [x, y] of [[600, 320], [900, 320], [900, 620]]) {
@@ -201,12 +253,21 @@ test.describe('mobile', () => {
   test('pinch, touch selection, bottom sheet and tour', async ({ page }) => {
     await map(page)
     const cdp = await page.context().newCDPSession(page)
-    const pinch = (gap: number) => [{ x: 195 - gap, y: 400 }, { x: 195 + gap, y: 400 }]
+    const pinch = (gap: number, tilt = 0) => [{ x: 195 - gap, y: 400 - tilt }, { x: 195 + gap, y: 400 + tilt }]
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: pinch(35) })
     for (const gap of [42, 60, 77]) {
       await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: pinch(gap) })
     }
+    // Sweep past the gesture threshold while keeping the new distance constant.
+    for (const angle of [.2, .4, .6, .8, 1, 1.2]) {
+      const pair = pinch(77 * Math.cos(angle), 77 * Math.sin(angle))
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: pair })
+    }
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+    await expect.poll(() => page.locator('.overlay').evaluate(node => {
+      const matrix = (node as SVGSVGElement).getScreenCTM()!
+      return Math.abs(Math.atan2(matrix.b, matrix.a))
+    })).toBeGreaterThan(.08)
     await expect(page.locator('output')).not.toHaveText('100%')
     await button(page, 'Atur ulang peta').tap()
     await expect(page.locator('output')).toHaveText('100%')
@@ -231,7 +292,7 @@ test('new campus landmarks remain registered after resize and animated zoom', as
   for (const [id, title] of [['yayasan','Gedung Yayasan Sang Adipati Kuningan'], ['kehutanan','Fakultas Kehutanan'], ['digicorner','Digicorner'], ['parkiran','Parkiran Kampus']]) {
     await page.locator('[data-id="' + id + '"]').click()
     await expect(page.locator('.info h2')).toHaveText(title)
-    await expect(page.locator('.highlighted')).toHaveCount(id === 'parkiran' ? 2 : 1)
+    await expect(page.locator('.highlighted')).toHaveCount(outlines(buildings.find(b => b.id === id)!).length)
     await expect.poll(async () => Number.parseInt(await page.locator('output').innerText())).toBeGreaterThan(140)
     await button(page, 'Tutup informasi').click()
     await expect(page.locator('output')).toHaveText('100%')
@@ -239,9 +300,198 @@ test('new campus landmarks remain registered after resize and animated zoom', as
   await page.setViewportSize({ width: 844, height: 390 })
   await expect(page.locator('.labels')).toHaveClass(/compact/)
   for (const b of buildings) {
-    const img = (await page.locator('.scene img').boundingBox())!
+    const img = (await page.locator('.overlay').boundingBox())!
     const pin = (await page.locator('[data-id="' + b.id + '"]').boundingBox())!
     expect(Math.abs(pin.x + pin.width / 2 - img.x - img.width * b.center.x / 8192)).toBeLessThan(1)
     expect(Math.abs(pin.y + pin.height / 2 - img.y - img.height * b.center.y / 4044)).toBeLessThan(1)
+  }
+})
+
+test('campus gate flies over the city and lands on FKOM, then returns from Pramuka', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await map(page)
+  const gate = button(page, 'Ke Kampus 2 · FKOM')
+  await expect(gate).toBeInViewport()
+  await gate.click()
+  await expect(page.locator('.flight')).toContainText('Jalan Pramuka')
+  await expect.poll(async () => Number.parseInt(await page.locator('output').textContent() ?? '100')).toBeLessThan(15)
+  await expect(page.locator('.flight')).toHaveCount(0)
+  await expect(page.locator('output')).toHaveText('100%')
+  await expect(page.locator('[data-id="fkom"]')).toBeInViewport()
+  await expect(page.locator('[data-location="rektorat"]')).toHaveCount(0)
+  await button(page, 'Ke Kampus 1').click()
+  await expect(page.locator('.flight')).toContainText('Kampus 1')
+  await expect(gate).toBeInViewport({timeout: 7500})
+  await expect(page.locator('[data-id="rektorat"]')).toBeInViewport()
+})
+
+test('FKOM model has square corners and preserves the satellite view', async ({page}) => {
+  await map(page)
+  await button(page, 'Ke Kampus 2 · FKOM').click()
+  await expect(page.locator('[data-id="fkom"]')).toBeInViewport()
+  const camera = () => page.locator('.scene').evaluate(node => getComputedStyle(node).transform)
+  const view = await camera()
+  await button(page, 'Maket').click()
+  expect(await camera()).toBe(view)
+  const shapes = await page.locator('[data-model-location]').evaluateAll(nodes => nodes.map(node => ({
+    id: node.getAttribute('data-model-location'),
+    points: Array.from((node as SVGPolygonElement).points, p => ({x: p.x, y: p.y})),
+  })))
+  expect(shapes).toHaveLength(15)
+  for (const {id, points} of shapes) {
+    if (id !== 'fkom') expect(points, id ?? '').toHaveLength(4)
+    for (let i = 0; i < points.length; i++) {
+      const a = points[i], b = points[(i + 1) % points.length], c = points[(i + 2) % points.length]
+      const dot = (a.x-b.x)*(c.x-b.x) + (a.y-b.y)*(c.y-b.y)
+      const lengths = Math.hypot(a.x-b.x, a.y-b.y) * Math.hypot(c.x-b.x, c.y-b.y)
+      expect(Math.abs(dot / lengths), id + ' corner ' + i).toBeLessThan(0.00001)
+    }
+  }
+  await button(page, 'Satelit').click()
+  expect(await camera()).toBe(view)
+  const restored = await page.locator('[data-location]').evaluateAll(nodes => nodes.map(el => el.getAttribute('points')))
+  expect(restored.sort()).toEqual(pramuka.flatMap(outlines).sort())
+})
+
+test('entrance road, FKOM roofs, court, directory across campuses and Maket', async ({page}) => {
+  await map(page)
+  const entrance = await page.locator('.gate-road').evaluate(el => {
+    const point = new DOMPoint(617, 951).matrixTransform((el as SVGPathElement).getScreenCTM()!)
+    return {x:point.x,y:point.y}
+  })
+  await page.mouse.click(entrance.x, entrance.y)
+  await expect(page.locator('main')).toHaveAttribute('data-campus','2')
+  await expect(page.locator('.flight')).toHaveCount(0)
+  await button(page, 'Maket').click()
+  for (const site of pramuka) {
+    const shape = page.locator('[data-model-location="'+site.id+'"]')
+    const drawn = await shape.evaluateAll(nodes => nodes.map(el => el.getAttribute('points')).sort())
+    expect(drawn).toHaveLength(outlines(site).length)
+    const hit = page.locator('[data-location="'+site.id+'"]')
+    expect(await hit.evaluateAll(nodes => nodes.map(el => el.getAttribute('points')).sort())).toEqual(drawn)
+    expect(await hit.evaluateAll((nodes, p) => nodes.some(n =>
+      (n as SVGPolygonElement).isPointInFill(new DOMPoint(p.x, p.y))), site.center), site.id).toBeTruthy()
+    await button(page, site.name).click()
+    await expect(page.locator('.highlighted')).toHaveCount(outlines(site).length)
+    await expect(page.locator('.info')).toContainText('108.477')
+    await button(page, 'Tutup informasi').click()
+  }
+  await button(page, 'Mulai Tur Kampus').click()
+  await expect(page.locator('.info h2')).toContainText('FKOM')
+  await button(page, 'Berhenti').click()
+  await button(page, 'Ke Kampus 1').click()
+  await button(page, 'Direktori').click()
+  await page.getByRole('searchbox').fill('FKOM')
+  await page.locator('.location-row').filter({hasText:'Fakultas Ilmu Komputer'}).click()
+  await expect(page.locator('.info h2')).toContainText('FKOM')
+  await expect(page.locator('main')).toHaveAttribute('data-campus','2')
+  await expect(page.locator('main')).toHaveAttribute('data-mode','model')
+})
+
+test('gate and return are accessible on a phone', async ({page}) => {
+  await page.setViewportSize({width: 375, height: 667})
+  await map(page)
+  await button(page, 'Ke Kampus 2 · FKOM').click()
+  await button(page, 'Lapangan Kampus 2').click()
+  await expect(page.locator('.info h2')).toHaveText('Lapangan Kampus 2')
+  await button(page, 'Tutup informasi').click()
+  await button(page, 'Ke Kampus 1').click()
+  await expect(button(page, 'Ke Kampus 2 · FKOM')).toBeInViewport()
+})
+
+test('FKOM front roofs are separate from the faculty in both map modes', async ({page}) => {
+  await map(page)
+  await button(page, 'Ke Kampus 2 · FKOM').click()
+  for (const mode of ['Satelit', 'Maket']) {
+    await button(page, mode).click()
+    await button(page, 'Fakultas').click()
+    await expect(page.locator('[data-location="fkom"].highlighted')).toHaveCount(3)
+    await button(page, 'Fasilitas Umum').click()
+    await expect(page.locator('.roof.highlighted')).toHaveCount(4)
+    await button(page, 'Semua').click()
+    for (const [id, title] of [
+      ['kantin-fkom', 'Kantin FKOM'], ['bem-fkom', 'Sekretariat BEM FKOM'],
+      ['ukm-timbal', 'Sekretariat UKM Timbal'], ['perpustakaan-fkom', 'Perpustakaan FKOM'],
+    ]) {
+      const roof = page.locator('[data-location="' + id + '"]')
+      const owners = await roof.evaluate(node => {
+        const p = (node as SVGPolygonElement).points
+        const middle = new DOMPoint(Array.from(p).reduce((sum,x) => sum+x.x,0)/p.length,
+          Array.from(p).reduce((sum,x) => sum+x.y,0)/p.length)
+        return Array.from(document.querySelectorAll<SVGPolygonElement>('[data-location]'))
+          .filter(shape => shape.isPointInFill(middle)).map(shape => shape.dataset.location)
+      })
+      expect(owners).toEqual([id])
+      await page.locator('[data-id="' + id + '"]').click()
+      await expect(page.locator('.info h2')).toContainText(title)
+      await expect(page.locator('.roof.highlighted')).toHaveAttribute('data-location',id)
+      await button(page, 'Tutup informasi').click()
+    }
+  }
+  await button(page, 'Direktori').click()
+  for (const [query, title] of [['Sekre BEM', 'Sekretariat BEM FKOM'], ['Sekre UKM Timbal', 'Sekretariat UKM Timbal']]) {
+    await page.getByRole('searchbox').fill(query)
+    await expect(page.locator('.location-row')).toContainText(title)
+  }
+})
+
+test('three FKOM rooms can be selected on a phone before and after rotation', async ({page}) => {
+  await page.setViewportSize({width: 375, height: 667})
+  await map(page)
+  await button(page, 'Ke Kampus 2 · FKOM').click()
+  const names = ['Sekretariat UKM Timbal', 'Sekretariat BEM FKOM', 'Kantin FKOM']
+  const rows = await Promise.all(names.map(async name => (await button(page, name).boundingBox())!.y))
+  expect(rows[0]).toBeLessThan(rows[1])
+  expect(rows[1]).toBeLessThan(rows[2])
+  for (const name of names) {
+    await button(page, 'Arah utara').click()
+    await button(page, name).click({timeout: 4000})
+    await expect(page.locator('.info h2')).toHaveText(name)
+    await expect(page.locator('.roof.highlighted')).toHaveCount(1)
+    await button(page, 'Tutup informasi').click()
+    await button(page, name).click({timeout: 4000})
+    await expect(page.locator('.info h2')).toHaveText(name)
+    await button(page, 'Tutup informasi').click()
+  }
+})
+
+test('FKOM lab wing follows the roof and the projecting assistant room', async ({page}) => {
+  await map(page)
+  await button(page,'Ke Kampus 2 · FKOM').click()
+  await expect(page.locator('[data-id="aslab"]')).toHaveText('ASLAB')
+  const rooms = [...laboratories, assistantRoom]
+  expect(laboratories.map(b => b.label)).toEqual(['Fotografi','Gambar','RPL','Multimedia','Aplikasi','Pemrograman'])
+  for (const [index, room] of rooms.entries()) {
+    if (index > 0 && index < 6) expect(room.center.x).toBeGreaterThan(rooms[index-1].center.x)
+    const owners = await page.locator('[data-location]').evaluateAll((nodes, point) => nodes.filter(node =>
+      (node as SVGPolygonElement).isPointInFill(new DOMPoint(point.x,point.y))
+    ).map(node => node.getAttribute('data-location')), room.center)
+    expect(owners).toEqual([room.id])
+  }
+  await button(page, 'Laboratorium').click()
+  await expect(page.locator('.roof.highlighted')).toHaveCount(7)
+  await button(page, 'Maket').click()
+  await button(page, 'Sembunyikan nama lokasi').click()
+  for (const room of rooms) {
+    const target = await page.locator('.overlay').evaluate((node, center) => {
+      const pt = new DOMPoint(center.x, center.y).matrixTransform((node as SVGSVGElement).getScreenCTM()!)
+      return { x:pt.x, y:pt.y }
+    }, room.center)
+    await page.mouse.click(target.x, target.y)
+    await expect(page.locator('.info h2')).toHaveText(room.name)
+    await expect(page.locator('.roof.highlighted')).toHaveAttribute('data-location',room.id)
+    await button(page,'Tutup informasi').click()
+  }
+})
+
+test('phone can expand lab group and select each FKOM room', async ({page}) => {
+  await page.setViewportSize({width:320,height:568})
+  await map(page)
+  await button(page, 'Ke Kampus 2 · FKOM').click()
+  await button(page, 'Perbesar laboratorium dan Ruang ASLAB').click()
+  for (const room of [...laboratories, assistantRoom]) {
+    await button(page, room.name).click({timeout:3000})
+    await expect(page.locator('.info h2')).toHaveText(room.name)
+    await button(page,'Tutup informasi').click()
   }
 })

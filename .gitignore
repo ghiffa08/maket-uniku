@@ -7,6 +7,7 @@ playwright-report
 .env.*
 !.env.example
 
-# Local project brief and duplicate of public/uniku.jpg
+# Local project brief and archived satellite exports
+/.local-assets/
 /prompt_chatgpt_codex_uniku_virtual_campus_showcase_mvp.md
 /uniku1.jpg

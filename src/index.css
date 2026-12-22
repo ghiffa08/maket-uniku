@@ -791,3 +791,16 @@ header {
     content: 'Prodi TS';
   }
 }
+
+.map-background, .fkom-canvas {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  transform-origin: 0 0;
+}
+.map-background { width: 100%; height: 100%; overflow: visible; }
+.fkom-canvas { max-width: none; }
+.fkom-canvas[data-ready] + .overlay :is(.svg-buildings, .floor-plan[data-level="roof"], .floor-plan[data-level="1"] [data-low]) {
+  /* Keep the projected hit targets while Three.js renders the exterior. */
+  opacity: 0;
+}

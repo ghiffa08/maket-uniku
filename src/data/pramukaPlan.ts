@@ -17,6 +17,8 @@ function point(x: number, y: number) {
   }
 }
 
+export const facadeOrigin = point(403, 162)
+
 function rect(left: number, top: number, right: number, bottom: number) {
   const corners = [[left,top], [right,top], [right,bottom], [left,bottom]]
   return corners.map(([x,y]) => {

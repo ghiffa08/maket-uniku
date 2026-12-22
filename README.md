@@ -36,6 +36,8 @@ MapLibre memuat tile raster [Esri World Imagery](https://services.arcgisonline.c
 
 ## Mode Maket
 
+Maket FKOM dan Tampak depan menggunakan model Three.js yang sama dari `src/components/fkomScene.ts`. Maket memakai kamera ortografis yang mengikuti rotasi dan skala peta. Denah ruangan serta area klik tetap menggunakan SVG. Jika model 3D gagal dimuat, Maket menampilkan versi SVG.
+
 Tombol **Maket** menampilkan denah vektor dengan posisi kamera yang sama seperti **Satelit**. Tekan ikon mata untuk menyembunyikan atau menampilkan nama lokasi. Atap dan sisi gedung tetap bisa dipilih saat nama disembunyikan.
 
 Di Kampus 1 kedua mode menggunakan titik atap dari `src/data/buildings.ts`. Untuk [Maket FKOM](docs/maket-fkom.png), `src/data/pramukaPlan.ts` menyusun ruangan di atas satu kisi bersudut siku-siku. Seluruh denah diputar 18° terhadap kisi kalibrasi agar sejajar dengan gedung di Jalan Pramuka. Ukuran ruangan bersifat ilustratif. Sorotan dan area klik mengikuti bentuk yang terlihat di tiap mode.

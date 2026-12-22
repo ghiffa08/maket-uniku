@@ -10,6 +10,7 @@ import { control, getCamera } from '../camera'
 import { svgPoints, toImagePoint } from '../geometry'
 import { MapTools } from './MapTools'
 import { BuildingIcon } from './Icons'
+import { FkomCanvas } from './FkomCanvas'
 import { CampusModel } from './CampusModel'
 import { SatelliteLayer } from './SatelliteLayer'
 
@@ -80,6 +81,7 @@ export function CampusMap(props: Props) {
   const [preview, setPreview] = useState<Point | null>(null)
   const labels = useRef<HTMLDivElement>(null)
   const [modelAngle, setModelAngle] = useState<number>()
+  const [backdrop, setBackdrop] = useState<SVGSVGElement | null>(null)
   const scene = useRef<HTMLDivElement>(null)
   const zoomText = useRef<HTMLOutputElement>(null)
   const pointer = useRef<Point | null>(null)
@@ -205,6 +207,10 @@ export function CampusMap(props: Props) {
             }}
             onPointerCancel={() => { pointer.current = null }}
             onClickCapture={e => { if (e.detail && !pointer.current) e.stopPropagation() }}>
+            {level && <>
+              <svg ref={setBackdrop} aria-hidden="true" className="map-background" viewBox={`0 0 ${grid.width} ${grid.height}`} />
+              <FkomCanvas map={map} level={level} />
+            </>}
             <svg className="overlay" viewBox={`0 0 ${grid.width} ${grid.height}`}
               onPointerMove={e => {
                 if (tracing) {
@@ -235,7 +241,7 @@ export function CampusMap(props: Props) {
                   if (building && buildings.includes(building)) onSelect(building)
                 }
               }}>
-              {model && <CampusModel angle={campus === 2 ? modelAngle : undefined} campus={campus} level={level} />}
+              {model && <CampusModel backdrop={level ? backdrop : null} angle={campus === 2 ? modelAngle : undefined} campus={campus} level={level} />}
               {!tracing && !selected && <path className="gate-road" transform={planTransform}
                 d={gate.path} fill="none" stroke="transparent" strokeWidth="40" strokeLinecap="round"
                 onClick={props.onSwitch} />}

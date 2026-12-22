@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom'
 import { memo, useMemo } from 'react'
 import { pramukaAngle, courtBox, modelOutlines, pramukaTransform, singleStoreyOutlines } from '../data/pramukaPlan'
 import { onMappedFloor, sitesByCampus } from '../data/buildings'
@@ -178,8 +179,8 @@ function Grounds({ campus, sites }: {campus: Campus; sites: typeof mainSites}) {
 }
 
 // Static geometry is independent of hover state, pointer motion and zoom.
-export const CampusModel = memo(function CampusModel({campus, level, angle = sceneAngle(campus)}: {
-  campus: Campus; level?: FkomLevel; angle?: number
+export const CampusModel = memo(function CampusModel({campus, level, backdrop, angle = sceneAngle(campus)}: {
+  campus: Campus; level?: FkomLevel; angle?: number; backdrop: SVGSVGElement | null
 }) {
   // Roofs stay locked to the plan. Project height vertically on screen even as the map turns.
   const ground = level === 'G' || level === 'B'
@@ -188,8 +189,8 @@ export const CampusModel = memo(function CampusModel({campus, level, angle = sce
     pramukaNeighbors.map(points => volume(points, 12, 2, angle)), [campus, angle])
   const blocks = sites.filter(s => s.walls.length > 0)
   const shadow = extrude(angle, .52, 1.15)
-  return (
-    <g className="campus-model" aria-hidden="true">
+  const groundLayer = (
+    <>
       <Materials />
       {campus === 1 ? <Landscape /> : <PramukaLandscape />}
       <g transform={planTransform} pointerEvents="none">
@@ -201,12 +202,20 @@ export const CampusModel = memo(function CampusModel({campus, level, angle = sce
           <polygon key={s.points} points={s.points} transform={`translate(${s.height*shadow.x} ${s.height*shadow.y})`} />)}
       </g>
       {campus === 1 ? <><CampusOneLife /><Trees /></> : <PramukaLife ground={ground} />}
+    </>
+  )
+  return (
+    <g className="campus-model" aria-hidden="true">
+      {backdrop ? createPortal(groundLayer, backdrop) : groundLayer}
       {/* Adjacent FKOM rooms share a continuous roof plane. Draw all walls
           below it, so the facade of one room cannot cut into the next. */}
       {campus === 2 ? <>
-        {blocks.map(shape => <Walls key={shape.points} shape={shape} id={shape.id} />)}
-        <g className="floor-plan" pointerEvents="none">
-          {blocks.map(shape => <polygon key={shape.points} data-model-location={shape.id}
+        <g className="svg-buildings">
+          {blocks.map(shape => <Walls key={shape.points} shape={shape} id={shape.id} />)}
+          <FkomFence angle={angle + pramukaAngle - 180} />
+        </g>
+        <g className="floor-plan" data-level={level} pointerEvents="none">
+          {blocks.map(shape => <polygon key={shape.points} data-model-location={shape.id} data-low={shape.singleStorey || undefined}
             points={shape.points} stroke="#fffcf8" strokeWidth="8" strokeLinejoin="miter"
             fill={shape.id === 'fkom' || (shape.id === 'aslab' && level === 'G') ? '#ddd9d4' : shape.id === 'aslab' ? '#8ec6c1'
               : shape.id.startsWith('kantor-') ? '#9dd5c8'
@@ -214,8 +223,7 @@ export const CampusModel = memo(function CampusModel({campus, level, angle = sce
               : shape.id.startsWith('kelas-') ? '#a9cce5'
               : shape.id.startsWith('lab-') ? '#f0b18d' : '#f5d69d'} />)}
         </g>
-        <FkomFence angle={angle + pramukaAngle - 180} />
-        <FkomRoofs level={level ?? 'roof'} />
+        <g className="svg-buildings"><FkomRoofs level={level ?? 'roof'} /></g>
       </> : blocks.map(shape =>
         <Block key={shape.points} id={shape.id} index={shape.index} shape={shape} />)}
     </g>

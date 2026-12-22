@@ -2,6 +2,14 @@
 
 Peta interaktif Kampus 1 dan Kampus 2 dengan 66 lokasi, tur berpemandu, dan alat penelusuran poligon SVG. Tampilan Satelit dan Maket berbagi satu kamera MapLibre GL JS.
 
+## Demo video
+
+[![Cuplikan demo FKOM dan Kampus 1 Universitas Kuningan](docs/demo.gif)](https://raw.githubusercontent.com/ghiffa08/maket-uniku/main/demo/UNIKU-Virtual-Campus-Showcase-720p.mp4)
+
+**[Buka video lengkap · 2 menit · MP4 720p · 13 MB](https://raw.githubusercontent.com/ghiffa08/maket-uniku/main/demo/UNIKU-Virtual-Campus-Showcase-720p.mp4)**
+
+Jelajahi fasad 3D dan denah setiap lantai FKOM di Kampus 2, lalu beralih ke Kampus 1 untuk mencoba direktori dan tur berpemandu.
+
 ## Menjalankan aplikasi
 
 Gunakan Node.js 22.12 atau yang lebih baru dan npm.

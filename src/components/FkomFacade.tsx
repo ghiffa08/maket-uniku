@@ -63,7 +63,7 @@ function Entrance({ ground }: { ground: boolean }) {
         </g>
       ))}
       <path d="M0 93H550V112H0Z" fill="#0b1d32" opacity=".34" />
-      <path d="M25 82H525L548 96H2Z" fill="#695449" />
+      <path d="M25 82H525L548 96H2Z" fill="#605e68" />
       <path d="M0 96H550" stroke="#253447" strokeWidth="6" />
       <path d="M106 152H444L455 161H95Z" fill="#a4a9ad" stroke="#f7f4ec" strokeWidth="2" />
     </>
@@ -91,7 +91,7 @@ function WindowBay({ end, ground }: { end: boolean; ground: boolean }) {
       ))}
       <path d="M0 84V154M184 84V154" stroke="#1649a6" strokeWidth="11" />
       <path d="M0 0H184V11H0ZM0 86H184V100H0Z" fill="#112538" opacity=".24" />
-      <path d="M0 80H184V90H0Z" fill="#4f4443" />
+      <path d="M0 80H184V90H0Z" fill="#504e59" />
       <path d="M0 90H184M0 153H184" stroke="#303b48" strokeWidth="4" />
       {!ground && (
         <>

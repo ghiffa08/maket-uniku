@@ -9,8 +9,7 @@ const white = '#f6f5eb',
   stone = '#606369'
 const glass = '#26435a',
   metal = '#a6bac4',
-  slate = '#605e68',
-  clay = '#be6947'
+  slate = '#605e68'
 
 export function createFront(canvas: HTMLCanvasElement, aerial = false) {
   const renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: true })
@@ -56,7 +55,7 @@ export function createFront(canvas: HTMLCanvasElement, aerial = false) {
     group.add(m)
     return m
   }
-  function hip(x: number, y: number, z: number, w: number, d: number, h: number, color: string) {
+  function hip(x: number, y: number, z: number, w: number, d: number, h: number) {
     box(x, y - 0.09, z, w, 0.18, d, '#434854')
     const a = w / 2,
       b = d / 2,
@@ -74,9 +73,9 @@ export function createFront(canvas: HTMLCanvasElement, aerial = false) {
       new T.Float32BufferAttribute([p, q, t, p, t, l, q, r, t, r, s, l, r, l, t, s, p, l].flat(), 3),
     )
     geo.computeVertexNormals()
-    mesh(geo, color).position.set(x, y, z)
+    mesh(geo, slate).position.set(x, y, z)
     // Ridge caps and horizontal courses follow the shrinking hip perimeter.
-    const trim = color === clay ? '#a95636' : '#504e59'
+    const trim = '#504e59'
     const steps = Math.ceil(Math.min(a, b) / 0.42)
     for (let i = 1; i <= steps; i++) {
       const f = i / steps,
@@ -138,15 +137,7 @@ export function createFront(canvas: HTMLCanvasElement, aerial = false) {
       box(x, (h + base) / 2, z, w, h - base, d, white)
     }
     group = wing.singleStorey ? layers.lowRoof : layers.roof
-    hip(
-      x,
-      h,
-      z,
-      w + 1,
-      d + 0.9,
-      high ? 2.85 : wing.singleStorey ? 2 : 2.4,
-      high ? '#514f58' : wing.id === 'labs' ? slate : clay,
-    )
+    hip(x, h, z, w + 1, d + 0.9, high ? 2.85 : wing.singleStorey ? 2 : 2.4)
     // Window rhythm on the long classroom and courtyard elevations.
     if (wing.id === 'rear' || wing.id === 'labs' || west) {
       for (const y of [2, 6]) {
@@ -193,7 +184,7 @@ export function createFront(canvas: HTMLCanvasElement, aerial = false) {
   for (const side of [-1, 1]) {
     const end = side * 24.5
     group = layers.roof
-    hip(end, 8.95, -2.8, 8.7, 7, 1.36, slate)
+    hip(end, 8.95, -2.8, 8.7, 7, 1.36)
     box(end, 8.52, -2.8, 7.9, 0.87, 6.32, white)
     for (let k = -3; k <= 3; k++) box(end + k, 8.63, 0.38, 0.21, 0.37, 0.06, glass)
     group = layers.upper
@@ -219,7 +210,7 @@ export function createFront(canvas: HTMLCanvasElement, aerial = false) {
       windowPane(end + i * 1.93, 2, 0.15, 3.65, 1.96, blue)
       box(end + i * 3.81, 1.95, 0.22, 0.35, 3.9, 0.71, blue)
     }
-    hip(side * 15, 3.8, 0.7, 11.4, 2, 0.55, '#584a46')
+    hip(side * 15, 3.8, 0.7, 11.4, 2, 0.55)
     box(side * 9.5, 2, 3.5, 0.15, 4, 7, stone)
     group = layers.upper
     box(side * 9.5, 6, 3.5, 0.15, 4, 7, stone)
@@ -240,7 +231,7 @@ export function createFront(canvas: HTMLCanvasElement, aerial = false) {
   badge(0, 6.25, 7.18, true)
   group = layers.lower
   box(0, 3.57, 8.1, 19, 0.32, 2.9, blue)
-  hip(0, 3.9, 8, 20.1, 3.8, 0.7, '#54474a')
+  hip(0, 3.9, 8, 20.1, 3.8, 0.7)
   for (let i = 0; i < 3; i++) box(0, 0.055 + i * 0.11, 8.5 - i * 0.24, 12, 0.11, 3.6 - i * 0.48, stone)
 
   group = layers.landscape

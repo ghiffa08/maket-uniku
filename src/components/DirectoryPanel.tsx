@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { ArrowUpRight, Search, X } from 'lucide-react'
-import { allLocations, type Building } from '../data/buildings'
+import { allLocations, floorLabel, type Building } from '../data/buildings'
 import { BuildingIcon } from './Icons'
 
 type Props = { onSelect: (building: Building) => void; onClose: () => void }
@@ -9,8 +9,14 @@ export function DirectoryPanel({ onSelect, onClose }: Props) {
   const [query, setQuery] = useState('')
   const search = query.trim().toLowerCase().replace(/\bsekre\b/g, 'sekretariat')
     .replace(/\blaboratorium (?=\w)/, 'lab ').replace(/\b(?:photography|fotography)\b/, 'fotografi')
+  const exactClass = /^(?:ruang )?kelas [a-s]$/.test(search)
   const matches = allLocations.filter(b =>
-    [b.name, b.label, `Kampus ${b.campus ?? 1}`, b.category, b.description, ...b.facilities].join(' ').toLowerCase().includes(search),
+    ['lantai 1', 'ground', 'basement'].includes(search) ? floorLabel(b).toLowerCase().includes(search) :
+    exactClass ? b.name.toLowerCase().endsWith(search) : [
+      b.name, b.label, b.campus === 2 && b.floor ? 'FKOM' : '',
+      floorLabel(b), `Kampus ${b.campus ?? 1}`,
+      b.category, b.description, ...b.facilities,
+    ].join(' ').toLowerCase().includes(search),
   )
   return (
     <aside id="directory" className="glass panel directory flex flex-col" aria-label="Direktori kampus">
@@ -30,7 +36,7 @@ export function DirectoryPanel({ onSelect, onClose }: Props) {
             <span className="location-icon"><BuildingIcon id={b.id} /></span>
             <span className="flex-1">
               <strong className="block">{b.name}</strong>
-              <span className="mt-1 block text-xs text-slate-400">{b.category} · Kampus {b.campus ?? 1}</span>
+              <span className="mt-1 block text-xs text-slate-400">{b.category} · Kampus {b.campus ?? 1}{b.floor && ` · ${floorLabel(b)}`}</span>
             </span>
             <ArrowUpRight size={16} className="text-slate-500 group-hover:text-amber-400" />
           </button>

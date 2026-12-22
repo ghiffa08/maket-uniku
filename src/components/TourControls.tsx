@@ -11,6 +11,9 @@ type Props = {
 }
 
 const filters: Filter[] = ['Semua', ...categories]
+const compactNames: Partial<Record<Filter,string>> = {
+  Administrasi: 'Admin', 'Ruang Kelas': 'Kelas', Laboratorium: 'Lab', 'Fasilitas Umum': 'Fasilitas',
+}
 const pad = (num: number) => String(num).padStart(2, '0')
 
 export function TourControls({ campus, filter, onFilter, step, onStep }: Props) {
@@ -32,7 +35,10 @@ export function TourControls({ campus, filter, onFilter, step, onStep }: Props) 
     <nav className="dock overview" aria-label="Kategori dan tur kampus">
       <div className="filters">
         {filters.filter(f => f === 'Semua' || sitesByCampus[campus].some(b => b.category === f)).map(f => {
-          return <button key={f} aria-pressed={filter === f} onClick={() => onFilter(f)}>{f}</button>
+          const short = campus === 2 && compactNames[f]
+          return <button key={f} aria-label={f} aria-pressed={filter === f} onClick={() => onFilter(f)}>
+            {short ? <><span className="filter-full">{f}</span><span className="filter-short">{short}</span></> : f}
+          </button>
         })}
       </div>
       <button className="primary start" onClick={() => onStep(0)}><span><Play size={14} fill="currentColor" /></span>Mulai Tur Kampus</button>

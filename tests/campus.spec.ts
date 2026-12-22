@@ -1,5 +1,7 @@
 import { test, expect, type Page } from '@playwright/test'
 import { allLocations, buildings, outlines, pramuka, laboratories, assistantRoom } from '../src/data/buildings'
+import { upperOutlines } from '../src/data/pramukaPlan'
+import { onPlan } from '../src/data/geo'
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
 const tiles = '**/World_Imagery/MapServer/tile/**'
@@ -68,6 +70,7 @@ test('rotation keeps the satellite and Maket aligned with upright labels', async
 })
 
 test('mode, filters, directory, indoor notice and all tour stops', async ({ page }) => {
+  test.setTimeout(90000)
   await map(page)
   await button(page, 'Maket').click()
   await expect(page.locator('.campus-model')).toBeVisible()
@@ -79,8 +82,8 @@ test('mode, filters, directory, indoor notice and all tour stops', async ({ page
   await expect(page.locator('.location-row')).toHaveCount(allLocations.length)
   const search = page.getByRole('searchbox')
   await search.fill('FKOM')
-  await expect(page.locator('.location-row')).toHaveCount(12)
-  await expect(page.locator('.location-row').filter({hasText:'Kampus 2'})).toHaveCount(12)
+  await expect(page.locator('.location-row')).toHaveCount(46)
+  await expect(page.locator('.location-row').filter({hasText:'Kampus 2'})).toHaveCount(46)
   await search.fill('microteaching')
   await page.locator('.location-row').click()
   await expect(page.locator('.info h2')).toContainText('FKIP')
@@ -333,13 +336,15 @@ test('FKOM model has square corners and preserves the satellite view', async ({p
   const view = await camera()
   await button(page, 'Maket').click()
   expect(await camera()).toBe(view)
+  await button(page, 'Lantai 1').click()
+  expect(await camera()).toBe(view)
   const shapes = await page.locator('[data-model-location]').evaluateAll(nodes => nodes.map(node => ({
     id: node.getAttribute('data-model-location'),
     points: Array.from((node as SVGPolygonElement).points, p => ({x: p.x, y: p.y})),
   })))
-  expect(shapes).toHaveLength(15)
+  expect(shapes).toHaveLength(33)
   for (const {id, points} of shapes) {
-    if (id !== 'fkom') expect(points, id ?? '').toHaveLength(4)
+    expect(points, id ?? '').toHaveLength(4)
     for (let i = 0; i < points.length; i++) {
       const a = points[i], b = points[(i + 1) % points.length], c = points[(i + 2) % points.length]
       const dot = (a.x-b.x)*(c.x-b.x) + (a.y-b.y)*(c.y-b.y)
@@ -350,10 +355,47 @@ test('FKOM model has square corners and preserves the satellite view', async ({p
   await button(page, 'Satelit').click()
   expect(await camera()).toBe(view)
   const restored = await page.locator('[data-location]').evaluateAll(nodes => nodes.map(el => el.getAttribute('points')))
-  expect(restored.sort()).toEqual(pramuka.flatMap(outlines).sort())
+  expect(restored.sort()).toEqual(pramuka.filter(b => b.floor !== 'G' || b.singleStorey).flatMap(outlines).sort())
+})
+
+test('FKOM has an undivided roof in front of ASLAB, separate side buildings and no private roof', async ({page}) => {
+  await map(page)
+  await button(page, 'Ke Kampus 2 · FKOM').click()
+  for (const mode of ['Satelit', 'Maket']) {
+    await button(page, mode).click()
+    if (mode === 'Maket') await button(page, 'Lantai 1').click()
+    const owners = await page.locator('[data-location]').evaluateAll((nodes, samples) =>
+      samples.map(({x,y}) => nodes.flatMap((node, index) =>
+        (node as SVGPolygonElement).isPointInFill(new DOMPoint(x,y))
+          ? [{ index, id: node.getAttribute('data-location') }] : [])), [
+      onPlan(741,582), onPlan(800,610), onPlan(849,609), // Former RPL and Multimedia boundaries
+      onPlan(755,1057), // Private roof behind the rear block
+      onPlan(288,826), onPlan(824,953), // Lower-left corner and center of the resized Kelas C
+      onPlan(412,646), onPlan(521,682), onPlan(953,822), onPlan(1082,864),
+    ])
+    const [left, middle, right, house] = owners
+    expect(middle.map(hit => hit.id), mode).toEqual(['fkom'])
+    expect(left).toEqual(middle)
+    expect(right).toEqual(middle)
+    expect(house, mode).toEqual([])
+    const rearAndWings = owners.slice(4)
+    const [corner, rear, leftWing, innerLeft, innerRight, rightWing] = rearAndWings
+    expect(corner.map(hit => hit.id)).toEqual(['kelas-o'])
+    expect(leftWing.map(hit => hit.id)).toEqual(['kelas-q'])
+    expect(rear.map(hit => hit.id)).toEqual(['kelas-c'])
+    if (mode === 'Satelit') {
+      expect(rightWing.map(h => h.id)).toEqual(['wc-fkom'])
+      expect(innerLeft.map(h => h.id)).toEqual(['fkom'])
+      expect(innerRight.map(h => h.id)).toEqual(['kelas-m'])
+      expect(new Set([middle, ...rearAndWings].map(([hit]) => hit.index)).size).toBe(7)
+    } else {
+      expect([innerLeft, innerRight, rightWing]).toEqual([[], [], []])
+    }
+  }
 })
 
 test('entrance road, FKOM roofs, court, directory across campuses and Maket', async ({page}) => {
+  test.setTimeout(90000)
   await map(page)
   const entrance = await page.locator('.gate-road').evaluate(el => {
     const point = new DOMPoint(617, 951).matrixTransform((el as SVGPathElement).getScreenCTM()!)
@@ -363,16 +405,19 @@ test('entrance road, FKOM roofs, court, directory across campuses and Maket', as
   await expect(page.locator('main')).toHaveAttribute('data-campus','2')
   await expect(page.locator('.flight')).toHaveCount(0)
   await button(page, 'Maket').click()
+  await button(page, 'Lantai 1').click()
   for (const site of pramuka) {
+    await button(page,site.floor === 'G' ? 'Ground' : 'Lantai 1').click()
     const shape = page.locator('[data-model-location="'+site.id+'"]')
     const drawn = await shape.evaluateAll(nodes => nodes.map(el => el.getAttribute('points')).sort())
     expect(drawn).toHaveLength(outlines(site).length)
     const hit = page.locator('[data-location="'+site.id+'"]')
-    expect(await hit.evaluateAll(nodes => nodes.map(el => el.getAttribute('points')).sort())).toEqual(drawn)
+    const visible = upperOutlines(site)
+    expect(await hit.evaluateAll(nodes => nodes.map(el => el.getAttribute('points')).sort())).toEqual([...visible].sort())
     expect(await hit.evaluateAll((nodes, p) => nodes.some(n =>
       (n as SVGPolygonElement).isPointInFill(new DOMPoint(p.x, p.y))), site.center), site.id).toBeTruthy()
     await button(page, site.name).click()
-    await expect(page.locator('.highlighted')).toHaveCount(outlines(site).length)
+    await expect(page.locator('.highlighted')).toHaveCount(visible.length)
     await expect(page.locator('.info')).toContainText('108.477')
     await button(page, 'Tutup informasi').click()
   }
@@ -405,9 +450,9 @@ test('FKOM front roofs are separate from the faculty in both map modes', async (
   for (const mode of ['Satelit', 'Maket']) {
     await button(page, mode).click()
     await button(page, 'Fakultas').click()
-    await expect(page.locator('[data-location="fkom"].highlighted')).toHaveCount(3)
+    await expect(page.locator('[data-location="fkom"].highlighted')).toHaveCount(mode === 'Maket' ? 1 : 2)
     await button(page, 'Fasilitas Umum').click()
-    await expect(page.locator('.roof.highlighted')).toHaveCount(4)
+    await expect(page.locator('.roof.highlighted')).toHaveCount(11)
     await button(page, 'Semua').click()
     for (const [id, title] of [
       ['kantin-fkom', 'Kantin FKOM'], ['bem-fkom', 'Sekretariat BEM FKOM'],
@@ -493,5 +538,223 @@ test('phone can expand lab group and select each FKOM room', async ({page}) => {
     await button(page, room.name).click({timeout:3000})
     await expect(page.locator('.info h2')).toHaveText(room.name)
     await button(page,'Tutup informasi').click()
+  }
+})
+
+
+test('FKOM starts covered, reveals rooms without moving and keeps the parking area open on both lower levels', async ({page}) => {
+  await map(page)
+  await button(page,'Maket').click()
+  await expect(page.locator('.fkom-floors')).toHaveCount(0)
+  await button(page,'Ke Kampus 2 · FKOM').click()
+  await expect(button(page,'Atap')).toHaveAttribute('aria-pressed','true')
+  await expect(page.locator('[data-covered="true"] [data-pitch]')).toHaveCount(9)
+  await expect(page.locator('[data-location]')).toHaveCount(1)
+  await expect(page.locator('[data-id="lab-rpl"]')).toHaveCount(0)
+  await button(page,'Basement').click()
+  await expect(page.locator('[data-location]')).toHaveCount(2)
+  const parking = page.locator('[data-location="parkir-fkom"]')
+  await expect(parking).toHaveCount(1)
+  const footprint = await parking.getAttribute('points')
+  await button(page,'Parkiran FKOM').click()
+  await expect(page.locator('.info .category')).toContainText('Ground · Basement')
+  await button(page,'Tutup informasi').click()
+  await expect(button(page,'Basement')).toHaveAttribute('aria-pressed','true')
+  await button(page,'Putar kanan').click()
+  const camera = () => page.locator('.scene').evaluate(node => getComputedStyle(node).transform)
+  const view = await camera()
+  await page.locator('[data-pitch="student"]').click()
+  await expect(button(page,'Ground')).toHaveAttribute('aria-pressed','true')
+  expect(await camera()).toBe(view)
+  expect(await parking.getAttribute('points')).toEqual(footprint)
+  await expect(page.locator('[data-wall="parkir-fkom"]')).toHaveCount(0)
+  await expect(page.locator('[data-location]')).toHaveCount(26)
+  await button(page,'Lantai 1').click()
+  await expect(page.locator('[data-location]')).toHaveCount(22)
+  await button(page,'Atap').click()
+  expect(await camera()).toBe(view)
+  await button(page,'Direktori').click()
+  await page.getByRole('searchbox').fill('Lantai 1')
+  await expect(page.locator('.location-row')).toHaveCount(20)
+  await page.locator('.location-row').filter({hasText:'Lab RPL'}).click()
+  await expect(page.locator('.info')).toContainText('Lantai 1')
+  await expect(page.locator('.roof.highlighted')).toHaveAttribute('data-location','lab-rpl')
+  await button(page,'Tutup informasi').click()
+  await button(page,'Atap').click()
+  await button(page,'Laboratorium').click()
+  await expect(button(page,'Lantai 1')).toHaveAttribute('aria-pressed','true')
+  await expect(page.locator('.roof.highlighted')).toHaveCount(7)
+  await button(page,'Atap').click()
+  await expect(button(page,'Semua')).toHaveAttribute('aria-pressed','true')
+  await button(page,'Ke Kampus 1').click()
+  await expect(page.locator('.fkom-floors')).toHaveCount(0)
+})
+
+test('phone switches FKOM levels and retains a usable gate', async ({page}) => {
+  await page.setViewportSize({width:320,height:568})
+  await map(page)
+  await button(page,'Ke Kampus 2 · FKOM').click()
+  await button(page,'Maket').click()
+  await button(page,'Lantai 1').click()
+  await button(page,'Perbesar laboratorium dan Ruang ASLAB').click()
+  await button(page,'Lab Gambar').click()
+  await expect(page.locator('.info')).toContainText('Lantai 1')
+  await button(page,'Tutup informasi').click()
+  await button(page,'Atap').click()
+  await button(page,'Ke Kampus 1').click({timeout:3000})
+  await expect(page.locator('main')).toHaveAttribute('data-campus','1')
+})
+
+test('FKOM stacks G–L below F–A and keeps single-storey roofs over Ground facilities', async ({page}) => {
+  await map(page)
+  await button(page,'Ke Kampus 2 · FKOM').click()
+  await button(page,'Maket').click()
+  await button(page,'Lantai 1').click()
+  await expect(page.locator('.low-roofs[data-open="false"] [data-pitch]')).toHaveCount(5)
+  await expect(page.locator('[data-single-storey]')).toHaveCount(11)
+  await expect(page.locator('[data-id="kantin-fkom"]')).toHaveCount(0)
+
+  const row = () => page.locator('[data-location^="kelas-"]').evaluateAll(nodes =>
+    nodes.map(el => ({
+      id: el.getAttribute('data-location')!.slice(-1),
+      x: el.getBoundingClientRect().left,
+      points: el.getAttribute('points'),
+    })).filter(room => /[a-l]/.test(room.id)).sort((a,b) => a.x - b.x))
+  for (const mode of ['Maket','Satelit']) {
+    await button(page,mode).click()
+    await button(page,'Ruang Kelas').click()
+    await button(page,'Lantai 1').click()
+    const upper = await row()
+    expect(upper.map(room => room.id).join('')).toBe('fedcba')
+    await button(page,'Ground').click()
+    const lower = await row()
+    expect(lower.map(room => room.id).join('')).toBe('ghijkl')
+    expect(lower.map(room => room.points)).toEqual(upper.map(room => room.points))
+    await expect(page.locator('.roof.highlighted')).toHaveCount(7)
+    await expect(page.locator('[data-location="kelas-m"]')).toHaveClass(/highlighted/)
+    await button(page,'Putar kanan').click()
+    await button(page,'Ruang Kelas L').click()
+    await expect(page.locator('.info')).toContainText('di bawah Kelas A')
+    await expect(page.locator('.info .category')).toContainText('Ground')
+    await button(page,'Tutup informasi').click()
+    await button(page,'Semua').click()
+  }
+})
+
+test('phone directory opens the correct classroom floor', async ({page}) => {
+  await page.setViewportSize({width:375,height:667})
+  await map(page)
+  await button(page,'Maket').click()
+  for (const [letter, level] of [['L','Ground'],['M','Ground'],['A','Lantai 1'],['O','Lantai 1'],['S','Lantai 1']]) {
+    await button(page,'Direktori').click()
+    await page.getByRole('searchbox').fill('Kelas ' + letter)
+    await page.locator('.location-row').click()
+    await expect(page.locator('.info h2')).toHaveText('Ruang Kelas '+letter)
+    await expect(page.locator('.info .category')).toContainText(level)
+    await button(page,'Tutup informasi').click()
+    await expect(button(page,level)).toHaveAttribute('aria-pressed','true')
+  }
+})
+
+
+test('FKOM places O next to the rear row and S by the canteen, with six offices below the labs', async ({page}) => {
+  await map(page)
+  await button(page,'Ke Kampus 2 · FKOM').click()
+  for (const mode of ['Maket', 'Satelit']) {
+    await button(page,mode).click()
+    await button(page,'Lantai 1').click()
+    const side = await page.locator('[data-location^="kelas-"]').evaluateAll(nodes => nodes
+      .map(el => ({letter: el.getAttribute('data-location')!.slice(-1), top:el.getBoundingClientRect().top}))
+      .filter(room => /[o-s]/.test(room.letter)).sort((a,b) => b.top - a.top))
+    expect(side.map(room => room.letter).join('')).toBe('opqrs')
+    await expect(page.locator('[data-location="parkir-fkom"]')).toHaveCount(0)
+    const labShapes = await page.locator('[data-location^="lab-"]').evaluateAll(nodes => nodes.map(el => el.getAttribute('points')))
+    await button(page,'Ground').click()
+    await expect(page.locator('[data-location^="kelas-"]')).toHaveCount(7)
+    await expect(page.locator('[data-location^="lab-"]')).toHaveAttribute('data-location','lab-teknik-sipil')
+    await expect(page.locator('[data-location="parkir-fkom"]')).toHaveCount(1)
+    for (const [i,id] of ['dosen','prodi-si','prodi-ti','tu','wadek','dekan'].entries()) {
+      const shape = page.locator('[data-location="kantor-' + id + '"]')
+      expect(await shape.getAttribute('points')).toBe(labShapes[i])
+    }
+    await button(page,'Administrasi').click()
+    await expect(page.locator('.roof.highlighted')).toHaveCount(6)
+    await button(page,'Ruang Prodi Teknik Informatika').click()
+    await expect(page.locator('.info .category')).toContainText('Ground')
+    await button(page,'Tutup informasi').click()
+    await button(page,'Semua').click()
+  }
+  await button(page,'Direktori').click()
+  await page.getByRole('searchbox').fill('Prodi TI')
+  await expect(page.locator('.location-row')).toHaveCount(1)
+  await page.locator('.location-row').click()
+  await expect(page.locator('.info h2')).toHaveText('Ruang Prodi Teknik Informatika')
+})
+
+test('FKOM secretariats share two bays and the longest hall follows the library', async ({page}) => {
+  await map(page)
+  await button(page, 'Ke Kampus 2 · FKOM').click()
+  await button(page,'Maket').click()
+  for (const mode of ['Maket', 'Satelit']) {
+    await button(page,mode).click()
+    await button(page,'Lantai 1').click()
+    const outline = (id: string) => page.locator('[data-location="' + id + '"]').getAttribute('points')
+    const owners = await page.locator('[data-location^="kelas-"]').evaluateAll((nodes, samples) =>
+      samples.map(({x, y}) => nodes.filter(node =>
+        (node as SVGPolygonElement).isPointInFill(new DOMPoint(x, y))).map(node => node.getAttribute('data-location'))),
+      [onPlan(824,953), onPlan(730,928)])
+    expect(owners).toEqual([['kelas-c'], ['kelas-d']])
+    const pbk = await outline('sekre-pbk')
+    const dkv = await outline('sekre-hima-dkv')
+    expect(pbk).not.toEqual(dkv)
+    await button(page,'Ground').click()
+    expect(await outline('sekre-hima-ti')).toBe(pbk)
+    expect(await outline('sekre-hima-si')).toBe(dkv)
+    const blocks = await Promise.all(['perpustakaan-fkom','aula-fkom','wc-fkom','mushola-fkom'].map(async id =>
+      (await page.locator('[data-location="' + id + '"]').boundingBox())!))
+    const [library, hall, wc, prayer] = blocks
+    expect(library.y).toBeLessThan(hall.y)
+    expect(hall.y).toBeLessThan(wc.y)
+    expect(wc.y).toBeLessThan(prayer.y)
+    expect(hall.height).toBeGreaterThan(Math.max(wc.height, prayer.height))
+  }
+})
+
+test('FKOM court wing has the civil engineering lab, classroom M and the smaller pantry on Ground', async ({page}) => {
+  await map(page)
+  await button(page,'Ke Kampus 2 · FKOM').click()
+  await button(page,'Maket').click()
+  await button(page,'Lantai 1').click()
+  const rooms = ['lab-teknik-sipil','kelas-m','pantry-fkom']
+  for (const id of rooms) await expect(page.locator('[data-location="' + id + '"]')).toHaveCount(0)
+  await page.locator('[data-pitch="rightInner"]').click()
+  for (const mode of ['Maket','Satelit']) {
+    await button(page,mode).click()
+    await expect(button(page,'Ground')).toHaveAttribute('aria-pressed','true')
+    const [lab, classroom, pantry] = await Promise.all(rooms.map(id =>
+      page.locator('[data-location="' + id + '"]').evaluate(node => {
+        const shape = node as SVGPolygonElement
+        const pts = Array.from(shape.points)
+        const area = Math.abs(pts.reduce((sum,p,i) => {
+          const q = pts[(i+1) % pts.length]
+          return sum + p.x*q.y - q.x*p.y
+        },0))/2
+        return {area, top: shape.getBBox().y}
+      })))
+    expect(lab.top).toBeLessThan(classroom.top)
+    expect(classroom.top).toBeLessThan(pantry.top)
+    expect(pantry.area).toBeLessThan(Math.min(lab.area, classroom.area))
+    await button(page,'Laboratorium').click()
+    await expect(page.locator('.roof.highlighted')).toHaveAttribute('data-location','lab-teknik-sipil')
+    await button(page,'Lantai 1').click()
+    await expect(page.locator('.roof.highlighted')).toHaveCount(7)
+    await button(page,'Ground').click()
+    await button(page,'Semua').click()
+    for (const name of ['Lab Teknik Sipil','Ruang Kelas M','Pantry FKOM']) {
+      await button(page,name).click({timeout:4000})
+      await expect(page.locator('.info h2')).toHaveText(name)
+      await expect(page.locator('.info .category')).toContainText('Ground')
+      await button(page,'Tutup informasi').click()
+    }
   }
 })

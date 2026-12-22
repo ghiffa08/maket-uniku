@@ -1,10 +1,12 @@
 import { memo } from 'react'
-import { courtBox, modelOutlines, pramukaTransform } from '../data/pramukaPlan'
-import { sitesByCampus } from '../data/buildings'
+import { courtBox, modelOutlines, pramukaTransform, singleStoreyOutlines } from '../data/pramukaPlan'
+import { onMappedFloor, sitesByCampus } from '../data/buildings'
 import { PramukaLandscape, pramukaNeighbors } from './PramukaLandscape'
 import { planTransform, type Campus } from '../data/geo'
 import { contextRoofs } from '../data/sitePlan'
 import { Landscape, Materials, Trees } from './ModelLandscape'
+import type { FkomLevel } from './FkomFloors'
+import { FkomRoofs } from './FkomRoofs'
 import { RoofDetail } from './ModelRoofs'
 
 const masonry = new Set(['hukum', 'pascasarjana', 'fkip', 'yayasan', 'masjid', 'kehutanan'])
@@ -16,7 +18,7 @@ const trim: Record<string,string> = {
 // Roof outlines match the model hit areas. Only the facade extends below them.
 // Depth is illustrative and limited by the clearance to the surrounding streets.
 const depths: Record<string, number> = {
-  fkom: 81, 'kantin-fkom': 37, 'bem-fkom': 37, 'ukm-timbal': 37, 'perpustakaan-fkom': 48, 'lapangan-fkom': 0,
+  fkom: 81, 'parkir-fkom': 0, 'lapangan-fkom': 0,
   parkiran: 0, taman: 0, lapangan: 0, 'lapangan-ukm': 0,
   atm: 18, 'pos-satpam': 20, digicorner: 26, ukm: 29, kantin: 37,
   kehutanan: 38, yayasan: 45, masjid: 46, perpustakaan: 48,
@@ -47,15 +49,20 @@ function volume(points: string, height: number) {
   return { points, walls, height, order: Math.max(...vertices.map(p => p.y)) }
 }
 
-const volumes = (campus: Campus) => sitesByCampus[campus].flatMap(b => modelOutlines(b).map((points, index) => ({
-  ...volume(points, b.category === 'Laboratorium' ? depths.fkom : depths[b.id] ?? 45), id: b.id, index,
-}))).sort((a,b) => a.order - b.order)
+const volumes = (campus: Campus, floor: 1 | 'G' = 1) => sitesByCampus[campus]
+  .filter(b => b.id === 'aslab' || onMappedFloor(b, floor))
+  .flatMap(b => modelOutlines(b).map((points, index) => {
+    const singleStorey = b.singleStorey || singleStoreyOutlines.has(points)
+    const height = singleStorey ? 27 : depths[b.id] ?? (campus === 2 ? depths.fkom : 45)
+    return { ...volume(points, height), id: b.id, index, singleStorey }
+  })).sort((a,b) => a.order - b.order)
 const campusSites = { 1: volumes(1), 2: volumes(2) }
+const groundSites = volumes(2, 'G')
 const neighbors = {
   1: contextRoofs.map(points => volume(points, 5)),
   2: pramukaNeighbors.map(points => volume(points, 12)),
 }
-type Shape = ReturnType<typeof volume>
+type Shape = ReturnType<typeof volume> & { singleStorey?: boolean }
 
 function Facade({id, width, height, sunny}: {id: string; width: number; height: number; sunny: boolean}) {
   const solid = masonry.has(id)
@@ -94,7 +101,7 @@ type BlockProps = { shape: Shape; id?: string; index?: number }
 function Walls({ shape, id }: BlockProps) {
   const { points, walls, height } = shape
   return (
-    <g data-wall={id}>
+    <g data-wall={id} data-single-storey={shape.singleStorey || undefined}>
       <polygon data-footprint={id} points={points} transform={`translate(${side * height} ${height})`} fill="#858795" />
       {walls.map(wall => <g key={wall.transform} transform={wall.transform}>
         {id ? <Facade id={id} width={wall.width} sunny={wall.sunny} height={height} /> :
@@ -118,13 +125,12 @@ function Block(props: BlockProps) {
   return <><Walls {...props} /><Roof {...props} /></>
 }
 
-function Grounds({ campus }: {campus: Campus}) {
-  const sites = campusSites[campus]
+function Grounds({ campus, sites }: {campus: Campus; sites: typeof groundSites}) {
   return (
     <g pointerEvents="none">
       {sites.filter(s => !s.walls.length).map(s =>
         <polygon key={s.points} data-model-location={s.id} points={s.points}
-          fill={s.id === 'taman' ? '#bad985' : s.id === 'parkiran' ? '#9ba5af' : '#f1a354'}
+          fill={s.id === 'taman' ? '#bad985' : s.id === 'parkiran' || s.id === 'parkir-fkom' ? '#9ba5af' : '#f1a354'}
           stroke="#fafaf9" strokeWidth="5" />
       )}
       {campus === 2 ? <g transform={pramukaTransform} fill="none" stroke="#fff" strokeWidth="3">
@@ -158,8 +164,8 @@ function Grounds({ campus }: {campus: Campus}) {
 }
 
 // Static geometry is independent of hover state, pointer motion and zoom.
-export const CampusModel = memo(function CampusModel({campus}: {campus: Campus}) {
-  const sites = campusSites[campus]
+export const CampusModel = memo(function CampusModel({campus, level}: {campus: Campus; level?: FkomLevel}) {
+  const sites = level === 'G' || level === 'B' ? groundSites : campusSites[campus]
   const blocks = sites.filter(s => s.walls.length > 0)
   return (
     <g className="campus-model" aria-hidden="true">
@@ -168,7 +174,19 @@ export const CampusModel = memo(function CampusModel({campus}: {campus: Campus})
       <g transform={planTransform} pointerEvents="none">
         {neighbors[campus].map(shape => <Block key={shape.points} shape={shape} />)}
       </g>
-      <Grounds campus={campus} />
+      <Grounds campus={campus} sites={sites} />
+      {sites === groundSites && <g transform={pramukaTransform} pointerEvents="none">
+        {/* An open driving aisle links the two levels below classrooms O–S. */}
+        <g fill="none" stroke="#eef3f6" strokeWidth="2.4">
+          {Array.from({length: 16}, (_, i) =>
+            <path key={i} d={`M-43 ${185 + i*30}h46m64 0h46`} />)}
+          <path d="M35 188V633" strokeDasharray="12 12" />
+        </g>
+        <use href="#car" color="#fafafa" transform="translate(-20 230) scale(2.3)" />
+        <use href="#car" color="#387bb6" transform="translate(90 320) scale(2.3)" />
+        <use href="#car" color="#fafafa" transform="translate(90 530) scale(2.3)" />
+        <use href="#car" color="#344967" transform="translate(-20 590) scale(2.3)" />
+      </g>}
       <g pointerEvents="none" fill="#263448" opacity=".28" filter="url(#building-shadow)">
         {sites.filter(s => s.height > 0).map(s =>
           <polygon key={s.points} points={s.points} transform={`translate(${s.height*.52} ${s.height*1.15})`} />)}
@@ -178,7 +196,16 @@ export const CampusModel = memo(function CampusModel({campus}: {campus: Campus})
           below it, so the facade of one room cannot cut into the next. */}
       {campus === 2 ? <>
         {blocks.map(shape => <Walls key={shape.points} shape={shape} id={shape.id} />)}
-        {blocks.map(shape => <Roof key={shape.points} shape={shape} id={shape.id} index={shape.index} />)}
+        <g className="floor-plan" pointerEvents="none">
+          {blocks.map(shape => <polygon key={shape.points} data-model-location={shape.id}
+            points={shape.points} stroke="#fffcf8" strokeWidth="8" strokeLinejoin="miter"
+            fill={shape.id === 'fkom' || (shape.id === 'aslab' && level === 'G') ? '#ddd9d4' : shape.id === 'aslab' ? '#8ec6c1'
+              : shape.id.startsWith('kantor-') ? '#9dd5c8'
+              : shape.id.startsWith('sekre-') ? '#c9bde8'
+              : shape.id.startsWith('kelas-') ? '#a9cce5'
+              : shape.id.startsWith('lab-') ? '#f0b18d' : '#f5d69d'} />)}
+        </g>
+        <FkomRoofs level={level ?? 'roof'} />
       </> : blocks.map(shape =>
         <Block key={shape.points} id={shape.id} index={shape.index} shape={shape} />)}
     </g>

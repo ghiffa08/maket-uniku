@@ -2,9 +2,10 @@ import { useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from 'r
 import { createPortal } from 'react-dom'
 import type { Map as MapLibreMap } from 'maplibre-gl'
 import { ArrowUpRight, ArrowLeft, ZoomIn } from 'lucide-react'
-import { allLocations, sitesByCampus, studentRoofCenter, outlines, type Building, type Filter, type Point } from '../data/buildings'
+import { allLocations, assistantRoom, courtRooms, rightFacilities, onMappedFloor, sitesByCampus, studentRoofCenter, outlines, type Building, type Filter, type Point } from '../data/buildings'
 import { grid, onPlan, planTransform, type Campus } from '../data/geo'
-import { modelOutlines } from '../data/pramukaPlan'
+import type { FkomLevel } from './FkomFloors'
+import { modelCenter, modelOutlines, upperOutlines } from '../data/pramukaPlan'
 import { control, getCamera } from '../camera'
 import { svgPoints, toImagePoint } from '../geometry'
 import { MapTools } from './MapTools'
@@ -16,10 +17,12 @@ type Props = {
   campus: Campus
   setFlying: (value: boolean) => void
   onSwitch: () => void
-  onShowLabs: () => void
+  onFilter: (filter: Filter) => void
   selected: Building | null
   onSelect: (building: Building) => void
   filter: Filter
+  level: FkomLevel
+  onOpenFloor: (floor: FkomLevel) => void
   model: boolean
   tracing: boolean
   points: Point[]
@@ -50,9 +53,20 @@ function locationAt(target: EventTarget) {
   return id ? allLocations.find(b => b.id === id) : undefined
 }
 
+const courtLabels = new Set([...rightFacilities, ...courtRooms].filter(room => room.category !== 'Ruang Kelas'))
+
 export function CampusMap(props: Props) {
   const { campus, setFlying, selected, filter, model, tracing, points, onPoint, onSelect } = props
-  const buildings = sitesByCampus[campus]
+  const level = campus === 2 && model && !tracing ? props.level : undefined
+  const occupiedFloor = props.level === 'G' || props.level === 'B' ? 'G' : 1
+  const filterFloor = filter === 'Ruang Kelas' || filter === 'Laboratorium' ? occupiedFloor : undefined
+  const buildings = sitesByCampus[campus].filter(b => {
+    if (filterFloor && b.category === filter && b.floor !== filterFloor) return false
+    if (!level) return onMappedFloor(b, occupiedFloor)
+    if (b.id === 'lapangan-fkom') return true
+    if (level === 'B') return b.id === 'parkir-fkom'
+    return level === 'G' ? b.floor === 'G' : level === '1' && b.floor !== 'G'
+  })
   const gate = gateways[campus]
   const lastCampus = useRef(campus)
   const [view, setView] = useState(viewport)
@@ -67,12 +81,14 @@ export function CampusMap(props: Props) {
   const zoomText = useRef<HTMLOutputElement>(null)
   const pointer = useRef<Point | null>(null)
   const resized = useRef(true)
-  const { home, target, inset } = useMemo(() => getCamera(view, selected, filter, campus), [view, selected, filter, campus])
+  const { home, target, inset } = useMemo(() => getCamera(view, selected, filter, campus, filterFloor),
+    [view, selected, filter, campus, filterFloor])
+  useLayoutEffect(() => { setHover(null) }, [level, occupiedFloor])
   const active = tracing ? null : hover ?? selected
   const matches = (b: Building) => filter === 'Semua' || filter === b.category
   const lit = active ? [active] : filter === 'Semua' ? [] : buildings.filter(matches)
   const highlighted = lit.map(b => b.id).join(',')
-  const roofPoints = model ? modelOutlines : outlines
+  const roofPoints = level === '1' ? upperOutlines : model ? modelOutlines : outlines
   const cutouts = lit.flatMap(roofPoints).map(points => 'M' + points + 'Z').join('')
   const dimmer = 'M-100000 -100000H100000V100000H-100000Z' + cutouts
   const previewPoints = svgPoints(preview ? [...points, preview] : points)
@@ -190,7 +206,8 @@ export function CampusMap(props: Props) {
                   if (points.length && !e.buttons) setPreview(toImagePoint(e.currentTarget,e.clientX,e.clientY))
                 } else {
                   const building = locationAt(e.target)
-                  if (building) showTooltip(e, building)
+                  if (building && !buildings.includes(building)) setHover(null)
+                  else if (building) showTooltip(e, building)
                   else if (hover) setHover(null)
                 }
               }}
@@ -202,10 +219,15 @@ export function CampusMap(props: Props) {
                   setPreview(null)
                 } else {
                   const building = locationAt(e.target)
-                  if (building) onSelect(building)
+                  const surface = e.target instanceof Element && e.target.closest('[data-pitch], [data-wall]')
+                  if (level && surface) {
+                    const floor = surface.closest('.low-roofs, [data-single-storey]') ? 'G' : '1'
+                    if (floor !== level && (!building || !buildings.includes(building))) return props.onOpenFloor(floor)
+                  }
+                  if (building && buildings.includes(building)) onSelect(building)
                 }
               }}>
-              {model && <CampusModel campus={campus} />}
+              {model && <CampusModel campus={campus} level={level} />}
               {!tracing && !selected && <path className="gate-road" transform={planTransform}
                 d={gate.path} fill="none" stroke="transparent" strokeWidth="40" strokeLinecap="round"
                 onClick={props.onSwitch} />}
@@ -219,22 +241,34 @@ export function CampusMap(props: Props) {
               </>}
             </svg>
             {!tracing && <div className="labels" ref={labels} hidden={model && !showNames}>
-              {campus === 2 && !selected && filter === 'Semua' &&
-                <div className="anchor lab-group" style={{left:onPlan(800,565).x, top:onPlan(800,565).y}}>
-                  <button onClick={props.onShowLabs} aria-label="Perbesar laboratorium dan Ruang ASLAB">
-                    <ZoomIn size={14} />Lab &amp; ASLAB
-                  </button>
+              {campus === 2 && level !== 'roof' && level !== 'B' && !selected && filter === 'Semua' &&
+                <div className="anchor lab-group" style={{left:assistantRoom.center.x, top:assistantRoom.center.y}}>
+                  {occupiedFloor === 1
+                    ? <button onClick={() => props.onFilter('Laboratorium')} aria-label="Perbesar laboratorium dan Ruang ASLAB">
+                        <ZoomIn size={14} />Lab &amp; ASLAB
+                      </button>
+                    : <button onClick={() => props.onFilter('Administrasi')} aria-label="Perbesar ruang administrasi FKOM">
+                        <ZoomIn size={14} />Administrasi
+                      </button>}
                 </div>}
-              {buildings.map(b => (
-                <div key={b.id} data-section={b.roofSection} data-lab={b.category === 'Laboratorium' || undefined} className={'anchor' + (active === b ? ' current' : '')}
-                  style={{left:b.center.x,top:b.center.y}}
-                  hidden={!matches(b) && active !== b || !!selected && active !== b && selected !== b}>
-                  <button className="map-label" data-id={b.id} aria-label={b.name}
-                    onPointerMove={e => showTooltip(e,b)} onPointerLeave={() => setHover(null)} onClick={() => onSelect(b)}>
-                    <i><BuildingIcon id={b.id} size={21} /></i><span>{b.label}</span>
-                  </button>
-                </div>
-              ))}
+              {level === 'roof' && !selected && filter === 'Semua' && <div className="anchor roof-entry" style={{left:onPlan(785,605).x,top:onPlan(785,605).y}}>
+                <button aria-label="Buka denah Lantai 1 FKOM" onClick={() => props.onOpenFloor('1')}>FKOM <ZoomIn size={14} /></button>
+              </div>}
+              {buildings.map(b => {
+                const pin = model ? modelCenter(b) : b.center
+                return (
+                  <div key={b.id} data-section={b.roofSection} data-lab={(b.category === 'Laboratorium' && b.floor === 1) || undefined} data-office={b.id.startsWith('kantor-') || undefined} className={'anchor' + (active === b ? ' current' : '')}
+                    style={{left:pin.x,top:pin.y}}
+                    hidden={!matches(b) && active !== b || !!selected && active !== b && selected !== b}>
+                    <button className="map-label" data-id={b.id} data-court={courtLabels.has(b) || undefined}
+                      data-secretariat={b.id.startsWith('sekre-') ? b.label.replace('HIMA ', '') : undefined}
+                      data-classroom={b.category === 'Ruang Kelas' ? b.label.slice(-1) : undefined} aria-label={b.name}
+                      onPointerMove={e => showTooltip(e,b)} onPointerLeave={() => setHover(null)} onClick={() => onSelect(b)}>
+                      <i><BuildingIcon id={b.id} size={21} /></i><span>{b.label}</span>
+                    </button>
+                  </div>
+                )
+              })}
             </div>}
             {!tracing && !selected && <div className="anchor gateway" style={{left:gatePin.x,top:gatePin.y}}>
               <button type="button" onClick={props.onSwitch} className="gate-button" aria-label={'Ke ' + gate.title}>

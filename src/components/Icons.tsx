@@ -1,5 +1,5 @@
 import {
-  Camera, PencilRuler, CodeXml, Clapperboard, AppWindow, Terminal, UserRoundCog,
+  HardHat, Coffee, Camera, PencilRuler, CodeXml, Clapperboard, AppWindow, Terminal, UserRoundCog,
   Building2, CircleParking, CreditCard, ShieldCheck, Monitor, TreePine, BookOpen, ChartNoAxesCombined, GraduationCap, Landmark, Library, MoonStar,
   Presentation, Scale, Trees, Users, UsersRound, Utensils, Volleyball, Theater, Dribbble,
 } from 'lucide-react'
@@ -7,7 +7,11 @@ import {
 const icons: Record<string, typeof Landmark> = {
   'lab-fotografi': Camera, 'lab-gambar': PencilRuler, 'lab-rpl': CodeXml,
   'lab-multimedia': Clapperboard, 'lab-aplikasi': AppWindow, 'lab-pemrograman': Terminal,
-  aslab: UserRoundCog,
+  'lab-teknik-sipil': HardHat, 'pantry-fkom': Coffee,
+  'aula-fkom': Theater, 'wc-fkom': Users, 'mushola-fkom': MoonStar,
+  aslab: UserRoundCog, 'parkir-fkom': CircleParking,
+  'kantor-dosen': Users, 'kantor-prodi-si': GraduationCap, 'kantor-prodi-ti': Monitor, 'kantor-tu': Landmark,
+  'kantor-wadek': UserRoundCog, 'kantor-dekan': UserRoundCog,
   'bem-fkom': Users, 'ukm-timbal': UsersRound,
   fkom: Monitor, 'kantin-fkom': Utensils, 'perpustakaan-fkom': BookOpen, 'lapangan-fkom': Volleyball,
   atm: CreditCard, 'pos-satpam': ShieldCheck,
@@ -18,6 +22,6 @@ const icons: Record<string, typeof Landmark> = {
 }
 
 export function BuildingIcon({ id, size = 18 }: { id: string; size?: number }) {
-  const Icon = icons[id] ?? Library
+  const Icon = id.startsWith('kelas-') ? Presentation : id.startsWith('sekre-') ? UsersRound : icons[id] ?? Library
   return <Icon aria-hidden size={size} />
 }

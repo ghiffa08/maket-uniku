@@ -1,6 +1,6 @@
 # Universitas Kuningan — Virtual Campus Showcase
 
-Peta interaktif Kampus 1 dan Kampus 2 dengan 32 lokasi, tur berpemandu, dan alat penelusuran poligon SVG. Tampilan Satelit dan Maket berbagi satu kamera MapLibre GL JS.
+Peta interaktif Kampus 1 dan Kampus 2 dengan 66 lokasi, tur berpemandu, dan alat penelusuran poligon SVG. Tampilan Satelit dan Maket berbagi satu kamera MapLibre GL JS.
 
 ## Menjalankan aplikasi
 
@@ -25,7 +25,7 @@ Buka alamat lokal yang ditampilkan Vite di peramban dengan WebGL aktif. Koneksi 
 - Klik **Kampus 2 · FKOM** di jalan masuk dekat gerbang Kampus 1 atau ketuk ruas jalan di depannya. Untuk kembali, klik **Kampus 1** di Jalan Pramuka.
 - Kamera MapLibre melintas di atas kota selama 3,3 detik. Mode Maket menggunakan citra satelit selama transisi lalu kembali ke Maket di tujuan. Dengan preferensi pengurangan gerakan, kamera langsung menuju tujuan.
 - Direktori mencakup kedua kampus. Cari FKOM atau Kampus 2 untuk langsung memilih tujuan. Filter kategori mengikuti kampus yang sedang dibuka. Tur dimulai di kampus aktif dan mencakup kedua kampus.
-- Tiga sisi gedung utama FKOM berbagi satu sorotan. Atap di depan lapangan dibagi menjadi Lab Fotografi, Gambar, RPL, Multimedia, Aplikasi, dan Pemrograman dari kiri ke kanan. Ruang ASLAB menempati tonjolan tengah. Pembagian lebar lab adalah perkiraan. Filter **Laboratorium** menampilkan ketujuh ruang. Dua gedung depan memiliki poligon terpisah. Atap gedung kiri dibagi menjadi tiga poligon dengan luas hampir sama. Urutan dari Jalan Pramuka ke dalam kampus adalah Sekretariat UKM Timbal, Sekretariat BEM FKOM, lalu Kantin FKOM. Batas tiap ruang merupakan perkiraan. Gedung kanan adalah Perpustakaan FKOM. Lapangan tengah dapat dipilih tersendiri. Batas mengikuti penafsiran visual citra Esri dan bukan hasil pengukuran tanah.
+- Sorotan gedung FKOM mengikuti batas bangunan yang tampak di setiap lantai. Sayap paling kiri memanjang sampai sudut belakang kampus. Gedung belakang menyambung ke sisi dalam sayap kiri. Di setiap sisi lapangan, bangunan yang menjorok ke dalam terpisah dari sayap luar. Di depan ASLAB terdapat area terbuka beratap yang menyambungkan kedua deret laboratorium. Pada tampilan awal peta, deretan kiri terdiri dari Lab Fotografi, Gambar, dan RPL. Deretan kanan terdiri dari Lab Multimedia, Aplikasi, dan Pemrograman. Lebar lab merupakan perkiraan. Filter **Laboratorium** menampilkan ketujuh ruang di Lantai 1 dan Lab Teknik Sipil di Ground. Dua gedung depan memiliki poligon terpisah. Atap gedung kiri dibagi menjadi tiga poligon dengan luas hampir sama. Urutan dari Jalan Pramuka ke dalam kampus adalah Sekretariat UKM Timbal, Sekretariat BEM FKOM, lalu Kantin FKOM. Batas tiap ruang merupakan perkiraan. Gedung kanan adalah Perpustakaan FKOM. Lapangan tengah dapat dipilih tersendiri. Batas mengikuti penafsiran visual citra Esri dan bukan hasil pengukuran tanah.
 
 ## Satelit dan koordinat
 
@@ -40,6 +40,26 @@ Tombol **Maket** menampilkan denah vektor dengan posisi kamera yang sama seperti
 Di Kampus 1 kedua mode menggunakan titik atap dari `src/data/buildings.ts`. Untuk [Maket FKOM](docs/maket-fkom.png), `src/data/pramukaPlan.ts` menyusun ruangan di atas satu kisi bersudut siku-siku. Seluruh denah diputar 18° terhadap kisi kalibrasi agar sejajar dengan gedung di Jalan Pramuka. Ukuran ruangan bersifat ilustratif. Sorotan dan area klik mengikuti bentuk yang terlihat di tiap mode.
 
 Di `src/components/CampusModel.tsx`, nilai `depths` mengatur proyeksi dinding dalam satuan kisi SVG. Gunakan 0 untuk permukaan datar. Ketinggian, material, dan vegetasi bersifat ilustratif. Bidang atap diatur di `src/components/ModelRoofs.tsx` dan tekstur serta pepohonan di `src/components/ModelLandscape.tsx`. Jalan dan bangunan sekitar memakai acuan kalibrasi di `src/data/sitePlan.ts` untuk Kampus 1 dan `src/components/PramukaLandscape.tsx` untuk Kampus 2.
+
+### Denah per lantai di FKOM
+
+Saat memasuki Kampus 2 dalam mode Maket, tampilan [Atap](docs/maket-fkom.png) menutupi ruangan dengan sembilan atap limasan. Ketuk atap untuk membuka lantai yang sesuai atau gunakan pemilih lantai. Lapangan tetap terlihat.
+
+| Lantai | Gedung belakang, dari kiri ke kanan pada tampilan awal | Ruang lain yang sudah dipetakan |
+| --- | --- | --- |
+| [Lantai 1](docs/maket-fkom-lantai-1.png) | PBK · HIMA DKV · F · E · D · C · B · A | Kelas O–S, enam laboratorium dan Ruang ASLAB |
+| [Ground](docs/maket-fkom-ground.png) | HIMA TI · HIMA SI · G · H · I · J · K · L | Ruang dosen dan administrasi, parkiran, UKM Timbal, BEM, kantin, perpustakaan, aula, WC, musala, Lab Teknik Sipil, Kelas M dan pantry |
+| [Basement](docs/maket-fkom-basement.png) | — | Parkiran yang menyatu dengan Ground di bawah Kelas O–S |
+
+Kelas L tepat di bawah A dan G di bawah F. Pembagian lebar ruang merupakan perkiraan. Lima bangunan satu lantai tetap beratap saat Lantai 1 dibuka. Dari perpustakaan menuju gedung kelas, sayap kanan berisi aula, WC dan musala. Aula menempati bagian terpanjang. Di ujung kiri gedung belakang, dua sekretariat berbagi lebar bangunan di depannya. HIMA TI berada di bawah PBK dan HIMA SI di bawah HIMA DKV. Di sayap kiri, Kelas O berada di ujung dekat Kelas G. Dari sana urutannya P, Q, R dan S menuju kantin. Ground di bawah deretan ini terbuka dan menyatu dengan parkiran Basement. Marka parkir bersifat ilustratif. Denah Basement baru mencakup area parkir ini.
+
+Di antara lapangan dan gedung aula, bangunan satu lantai berisi Lab Teknik Sipil, Kelas M, lalu pantry di ujung dekat gedung belakang. Perkiraan panjang masing-masing ruang adalah 40%, 40% dan 20% dari panjang bangunan.
+
+Di bawah laboratorium, urutan ruang Ground dari kiri mengikuti perkiraan batas ruang di Lantai 1. Sisi kiri berisi Ruang Dosen, Prodi SI dan Prodi TI. Sisi kanan berisi Tata Usaha, Wakil Dekan dan Dekan. Pilih **Administrasi** untuk memperbesar keenam ruang ini.
+
+Gunakan filter **Ruang Kelas** untuk membandingkan dua lantai dalam mode Maket atau Satelit. Direktori mendukung pencarian `Lantai 1`, `Ground`, `Basement`, atau nama seperti `Kelas O` dan `Prodi TI`. Direktori dan tur membuka lantai tujuan secara otomatis.
+
+Daftar lantai ada di `src/components/FkomFloors.tsx`. Pasangan kelas pada `classroomBays` di `src/data/buildings.ts` berbagi batas yang sama di Satelit. Di Maket, `src/data/pramukaPlan.ts` menggunakan indeks pasangan yang sama untuk menentukan posisi kedua ruang.
 
 ## Memperbarui lokasi
 

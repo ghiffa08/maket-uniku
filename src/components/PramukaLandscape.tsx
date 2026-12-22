@@ -29,7 +29,7 @@ export function PramukaLandscape() {
   return (
     <g transform={planTransform} pointerEvents="none">
       <g transform={localAxes}>
-        <path fill="url(#lawn)" d="M-24 -20H838V697H604V780H414V697H-70V142H-24Z" />
+        <path fill="url(#lawn)" d="M-24 -20H838V697H-70V142H-24Z" />
         <rect x="118" y="-16" width="570" height="178" fill="#d8dce0" />
         <rect x="365" y="-80" width="76" height="190" fill="#f5f4ed" />
         <g fill="none" stroke="#fff" strokeWidth="3">

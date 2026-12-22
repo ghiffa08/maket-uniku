@@ -1,6 +1,6 @@
 import { Clock3, Crosshair, ScanEye, X } from 'lucide-react'
 import { toLngLat } from '../data/geo'
-import type { Building } from '../data/buildings'
+import { floorLabel, type Building } from '../data/buildings'
 import { BuildingIcon } from './Icons'
 
 type Props = { building: Building; onClose: () => void; notify: (message: string) => void }
@@ -10,7 +10,7 @@ export function InfoDrawer({ building, onClose, notify }: Props) {
   return (
     <aside className="panel info" aria-labelledby="location-title">
       <div className="info-bar flex items-center justify-between">
-        <span className="category"><BuildingIcon id={building.id} size={16} />{building.category}</span>
+        <span className="category"><BuildingIcon id={building.id} size={16} />{building.category}{building.floor && ` · ${floorLabel(building)}`}</span>
         <button className="icon-button" aria-label="Tutup informasi" onClick={onClose}><X size={20} /></button>
       </div>
       <h2 id="location-title" className="mt-2 mb-2 text-2xl font-bold tracking-tight">{building.name}</h2>

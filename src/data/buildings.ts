@@ -1,12 +1,15 @@
 import { onPlan, type Campus } from './geo'
 
-export const categories = ['Administrasi', 'Fakultas', 'Laboratorium', 'Fasilitas Umum', 'Olahraga'] as const
+export const categories = ['Administrasi', 'Fakultas', 'Laboratorium', 'Ruang Kelas', 'Fasilitas Umum', 'Olahraga'] as const
 export type Category = typeof categories[number]
 export type Filter = Category | 'Semua'
 export type Point = { x: number; y: number }
 
 export type Building = {
   campus?: Campus
+  floor?: 1 | 'G'
+  classroomBay?: number
+  singleStorey?: boolean
   roofSection?: -1 | 0 | 1
   id: string
   name: string
@@ -18,6 +21,11 @@ export type Building = {
   description: string
   hours: string
   facilities: string[]
+}
+
+export function floorLabel(building: Building) {
+  if (building.id === 'parkir-fkom') return 'Ground · Basement'
+  return building.floor === 'G' ? 'Ground' : building.floor ? `Lantai ${building.floor}` : ''
 }
 
 export function outlines(building: Building) {
@@ -264,47 +272,202 @@ function trace(roof: string) {
 // Adjacent sections share the same two endpoints.
 export const studentRoofCenter = onPlan(521, 338)
 
-// Each pair joins the back and front eaves of the laboratory wing.
-// The shared vertices ensure that the six rooms meet without gaps.
-const divisions = [
-  ['556,424', '499,578'],
-  ['646,448', '590,606'],
-  ['727,470', '681,633'],
-  ['798,565', '773,661'],
-  ['913,533', '864,689'],
-  ['1001,561', '955,716'],
-  ['1089,589', '1046,744'],
+// Shared eaves within each bank of three rooms. The roof between the banks
+// belongs to FKOM, separate from both the labs and the projecting ASLAB room.
+const labBanks = [
+  [
+    ['556,424', '499,578'],
+    ['613,439', '560,596'],
+    ['670,455', '620,615'],
+    ['727,470', '681,633'],
+  ],
+  [
+    ['890,526', '864,689'],
+    ['956,547', '925,707'],
+    ['1023,568', '985,726'],
+    ['1089,589', '1046,744'],
+  ],
 ]
 const labRooms = [
-  ['fotografi', 'Fotografi', 572, 517, 'Teknik pengambilan gambar dan pencahayaan'],
-  ['gambar', 'Gambar', 662, 541, 'Latihan menggambar dan komposisi visual'],
-  ['rpl', 'RPL', 741, 582, 'Rekayasa Perangkat Lunak (RPL)'],
-  ['multimedia', 'Multimedia', 849, 609, 'Pengolahan audio, gambar, dan video'],
-  ['aplikasi', 'Aplikasi', 932, 625, 'Praktikum penggunaan aplikasi'],
-  ['pemrograman', 'Pemrograman', 1023, 653, 'Penulisan dan pengujian program'],
+  ['fotografi', 'Fotografi', 567, 510, 'Teknik pengambilan gambar dan pencahayaan'],
+  ['gambar', 'Gambar', 626, 530, 'Latihan menggambar dan komposisi visual'],
+  ['rpl', 'RPL', 686, 549, 'Rekayasa Perangkat Lunak (RPL)'],
+  ['multimedia', 'Multimedia', 928, 628, 'Pengolahan audio, gambar, dan video'],
+  ['aplikasi', 'Aplikasi', 988, 647, 'Praktikum penggunaan aplikasi'],
+  ['pemrograman', 'Pemrograman', 1048, 667, 'Penulisan dan pengujian program'],
 ] as const
 
 export const laboratories: Building[] = labRooms.map(([key, label, x, y, activity], i) => {
-  const [left, bottomLeft] = divisions[i]
-  const [right, bottomRight] = divisions[i + 1]
-  // RPL and Multimedia follow the inset edges of the assistant room.
-  const extra = key === 'rpl' ? ['750,548'] : key === 'multimedia' ? ['890,526'] : []
-  const boundary = [left, ...extra, right, bottomRight, bottomLeft]
-  if (i === 0) boundary.push('516,481')
+  const bank = labBanks[Math.floor(i / 3)]
+  const [left, bottomLeft] = bank[i % 3]
+  const [right, bottomRight] = bank[i % 3 + 1]
+  const boundary = [left, right, bottomRight]
+  // Follow the corners where the two courtyard buildings meet the labs.
+  if (key === 'gambar') boundary.push('587,605')
+  if (key === 'aplikasi') boundary.push('936,711')
+  boundary.push(bottomLeft)
+  if (key === 'fotografi') boundary.push('516,481')
   return {
-    id: 'lab-' + key, campus: 2, name: 'Lab ' + label, label,
+    id: 'lab-' + key, campus: 2, floor: 1, name: 'Lab ' + label, label,
     category: 'Laboratorium', points: trace(boundary.join(' ')), center: onPlan(x, y),
-    description: `Lab ${label} berada di deretan laboratorium FKOM yang menghadap lapangan Kampus 2. Pada orientasi awal peta, ruang ini berada di urutan ke-${i + 1} dari kiri.`,
+    description: `Pada tampilan awal peta, Lab ${label} berada di deretan ${i < 3 ? 'kiri' : 'kanan'} area terbuka beratap di depan Ruang ASLAB. Letaknya di urutan ke-${i % 3 + 1} dari kiri dalam deretan tersebut.`,
     hours: 'Belum dikonfirmasi', facilities: [activity],
   }
 })
 export const assistantRoom: Building = {
-  id: 'aslab', campus: 2, name: 'Ruang ASLAB (Asisten Laboratorium)', label: 'ASLAB',
+  id: 'aslab', campus: 2, floor: 1, name: 'Ruang ASLAB (Asisten Laboratorium)', label: 'ASLAB',
   category: 'Laboratorium',
   points: trace('727,470 748,416 882,458 890,526 798,565 750,548'),
   center: onPlan(808, 484),
-  description: 'Ruang Asisten Laboratorium FKOM berada di bagian tengah gedung yang menjorok ke arah Jalan Pramuka, di antara Lab RPL dan Lab Multimedia.',
+  description: 'Ruang Asisten Laboratorium FKOM menghadap area terbuka beratap di antara dua deret laboratorium, di sisi lapangan Kampus 2.',
   hours: 'Belum dikonfirmasi', facilities: ['Ruang asisten laboratorium'],
+}
+
+// Split the surveyed rear roof at shared front/back eaves. Keep its original
+// intermediate corners where it borders the courtyard and the side wings.
+const classroomBays = [
+  ['A', 'L', '1010,942 1107,974 1007,1080 917,1055', 1010, 1008],
+  ['B', 'K', '913,910 986,934 1010,942 917,1055 841,1034 827,1030', 918, 981],
+  ['C', 'J', '816,879 869,895 913,910 827,1030 738,1005', 824, 953],
+  ['D', 'I', '718,850 816,879 738,1005 648,978', 730, 928],
+  ['E', 'H', '621,822 718,850 648,978 600,963 558,950', 636, 900],
+  ['F', 'G', '524,793 621,822 558,950 468,922', 543, 872],
+] as const
+
+// Each pair shares the same surveyed footprint. Bays run from right to left.
+type Classroom = Building & { classroomBay: number }
+function classroomRow(floor: 1 | 'G'): Classroom[] {
+  return classroomBays.map(([upper, ground, points, x, y], classroomBay): Classroom => {
+    const upstairs = floor === 1
+    const letter = upstairs ? upper : ground
+    const position = upstairs ? `di atas Kelas ${ground}` : `di bawah Kelas ${upper}`
+    return {
+      id: 'kelas-' + letter.toLowerCase(), campus: 2, floor, classroomBay,
+      name: 'Ruang Kelas ' + letter, label: 'Kelas ' + letter, category: 'Ruang Kelas',
+      points: trace(points), center: onPlan(x, y),
+      description: `Ruang Kelas ${letter} berada di ${upstairs ? 'Lantai 1' : 'Ground'} gedung belakang FKOM, tepat ${position}. Gedung ini menghadap lapangan di seberang laboratorium.`,
+      hours: 'Mengikuti jadwal perkuliahan', facilities: ['Ruang perkuliahan'],
+    }
+  })
+}
+
+export const classrooms = [...classroomRow(1), ...classroomRow('G').reverse()]
+
+// The two secretariats together span exactly the width of the small
+// building opposite them. Each pair of rooms shares one vertical bay.
+const secretariatBays = [
+  ['PBK', 'HIMA TI', '438,768 481,780 432,910 396,899', 437, 839],
+  ['HIMA DKV', 'HIMA SI', '481,780 524,793 468,922 432,910', 476, 851],
+] as const
+export const secretariats = secretariatBays.flatMap(([upper, ground, points, x, y], bay) =>
+  ([1, 'G'] as const).map(floor => {
+    const label = floor === 1 ? upper : ground
+    const relation = floor === 1 ? `di atas Sekretariat ${ground}` : `di bawah Sekretariat ${upper}`
+    return {
+      id: 'sekre-' + label.toLowerCase().replace(' ', '-'), campus: 2, floor, bay,
+      category: 'Fasilitas Umum', name: 'Sekretariat ' + label, label,
+      points: trace(points), center: onPlan(x, y),
+      description: `Sekretariat ${label} berada di ujung kiri gedung belakang FKOM, ${relation}. Deretan sekretariat ini bersebelahan dengan Kelas ${floor === 1 ? 'F' : 'G'}.`,
+      hours: 'Belum dikonfirmasi', facilities: ['Ruang kegiatan organisasi mahasiswa'],
+    } satisfies Building & { bay: number }
+  })
+)
+
+// From the library towards the rear classrooms. The hall is the longest.
+const facilityBays = [
+  ['aula', 'Aula', '1094,624 1159,657 1214,676 1155,840 1028,801 1046,744', 1110, 745,
+    'Aula berada di sebelah perpustakaan dan menempati bagian terpanjang sayap kanan FKOM.', 'Ruang pertemuan dan kegiatan mahasiswa'],
+  ['wc', 'WC', '1028,801 1155,840 1137,891 1014,847 1022,820', 1083, 845,
+    'WC berada di antara aula dan musala di sayap kanan FKOM.', 'Toilet'],
+  ['mushola', 'Mushola', '1014,847 1137,891 1107,974 986,934 997,899', 1058, 921,
+    'Musala berada setelah WC dari arah perpustakaan, dekat gedung kelas di belakang FKOM.', 'Ruang salat'],
+] as const
+export const rightFacilities: Building[] = facilityBays.map(([key, label, points, x, y, description, facility]) => ({
+  id: key + '-fkom', campus: 2, floor: 'G', singleStorey: true,
+  category: 'Fasilitas Umum', name: label + ' FKOM', label,
+  points: trace(points), center: onPlan(x, y), description,
+  hours: 'Belum dikonfirmasi', facilities: [facility],
+}))
+
+// Single-storey block between the court and the hall. The outer corners
+// also occur in the adjoining WC and prayer room traces.
+export const courtRooms: Building[] = [
+  {
+    id: 'lab-teknik-sipil', campus: 2, floor: 'G', singleStorey: true,
+    name: 'Lab Teknik Sipil', label: 'Lab Teknik Sipil', category: 'Laboratorium',
+    points: trace('936,711 985,726 1046,744 1028,801 1022,820 909,785'),
+    center: onPlan(978, 768),
+    description: 'Laboratorium Teknik Sipil berada di Ground, di ujung gedung samping lapangan yang paling dekat dengan deretan ruang administrasi.',
+    hours: 'Mengikuti jadwal praktikum', facilities: ['Ruang praktikum Teknik Sipil'],
+  },
+  {
+    id: 'kelas-m', campus: 2, floor: 'G', singleStorey: true,
+    name: 'Ruang Kelas M', label: 'Kelas M', category: 'Ruang Kelas',
+    points: trace('909,785 1022,820 1014,847 997,899 882,858'),
+    center: onPlan(952, 843),
+    description: 'Kelas M berada di Ground, di antara Lab Teknik Sipil dan pantry di sisi kanan lapangan FKOM.',
+    hours: 'Mengikuti jadwal perkuliahan', facilities: ['Ruang perkuliahan'],
+  },
+  {
+    id: 'pantry-fkom', campus: 2, floor: 'G', singleStorey: true,
+    name: 'Pantry FKOM', label: 'Pantry', category: 'Fasilitas Umum',
+    points: trace('882,858 997,899 986,934 913,910 869,895'),
+    center: onPlan(931, 898),
+    description: 'Pantry berada di ujung gedung samping lapangan, di antara Kelas M dan deretan kelas belakang.',
+    hours: 'Belum dikonfirmasi', facilities: ['Area persiapan makanan dan minuman'],
+  },
+]
+
+// The left wing is open underneath. O starts at the rear, next to the
+// F/G bay, and S ends at the canteen. Each boundary is shared by two rooms.
+const sideBays = [
+  ['O', '261,752 424,803 396,899 335,880 226,846', 325, 827],
+  ['P', '303,659 457,708 438,768 424,803 261,752 274,720', 360, 729],
+  ['Q', '346,568 488,613 457,708 303,659', 396, 636],
+  ['R', '389,476 510,516 499,578 488,613 346,568', 434, 545],
+  ['S', '433,384 476,441 556,424 516,481 510,516 389,476', 465, 462],
+] as const
+export const sideClassrooms: Building[] = sideBays.map(([letter, points, x, y]) => ({
+  id: 'kelas-' + letter.toLowerCase(), campus: 2, floor: 1,
+  name: 'Ruang Kelas ' + letter, label: 'Kelas ' + letter, category: 'Ruang Kelas',
+  points: trace(points), center: onPlan(x, y),
+  description: `Kelas ${letter} berada di Lantai 1 sayap kiri FKOM, di atas area parkir terbuka. Urutan kelas dimulai dari O di ujung dekat Kelas G hingga S di ujung dekat kantin.`,
+  hours: 'Mengikuti jadwal perkuliahan', facilities: ['Ruang perkuliahan'],
+}))
+
+const parking: Building = {
+  id: 'parkir-fkom', campus: 2, floor: 'G', category: 'Fasilitas Umum',
+  name: 'Parkiran FKOM', label: 'Parkir',
+  points: trace('433,384 476,441 556,424 516,481 499,578 438,768 396,899 335,880 226,846 274,720'),
+  center: onPlan(406, 635),
+  description: 'Di bawah Kelas O–S, area parkir terbuka di Ground menyatu dengan parkiran Basement.',
+  hours: 'Belum dikonfirmasi', facilities: ['Area parkir bawah gedung', 'Akses ke Basement'],
+}
+
+// Ground offices follow the same six bays as the laboratories above.
+const officeBays = [
+  ['dosen', 'Dosen', 'Dosen', 'Ruang kerja dosen'],
+  ['prodi-si', 'Prodi Sistem Informasi', 'Prodi SI', 'Layanan Program Studi Sistem Informasi'],
+  ['prodi-ti', 'Prodi Teknik Informatika', 'Prodi TI', 'Layanan Program Studi Teknik Informatika'],
+  ['tu', 'Tata Usaha', 'TU', 'Layanan administrasi fakultas'],
+  ['wadek', 'Wakil Dekan', 'Wadek', 'Ruang kerja wakil dekan'],
+  ['dekan', 'Dekan', 'Dekan', 'Ruang kerja dekan'],
+] as const
+export const offices: Building[] = officeBays.map(([key, title, label, service], index) => {
+  const lab = laboratories[index]
+  return {
+    id: 'kantor-' + key, campus: 2, floor: 'G', category: 'Administrasi',
+    name: 'Ruang ' + title, label, points: lab.points, center: lab.center,
+    description: `Ruang ${title} berada di Ground FKOM, di bawah ${lab.name}.`,
+    hours: 'Belum dikonfirmasi', facilities: [service],
+  }
+})
+
+// Satellite and model show only one occupant where floors overlap.
+export function onMappedFloor(b: Building, floor: 1 | 'G') {
+  if (b.campus !== 2 || !b.floor) return true
+  if (b.singleStorey) return true
+  return b.floor === floor
 }
 
 export const pramuka: Building[] = [
@@ -313,20 +476,28 @@ export const pramuka: Building[] = [
     name: 'Fakultas Ilmu Komputer (FKOM)',
     label: 'FKOM',
     category: 'Fakultas',
-    points: trace('376,751 1107,974 1007,1080 841,1034 811,1117 678,1076 701,995 335,880'),
+    points: trace('727,470 750,548 798,565 890,526 864,689 681,633'),
     otherRoofs: [
-      trace('433,384 476,441 520,433 481,570 530,593 587,611 524,793 376,751 346,837 246,776'),
-      trace('1094,624 1159,657 1214,676 1107,974 869,895 936,711 1046,744'),
+      trace('499,578 560,596 587,605 524,793 438,768'),
     ],
-    center: onPlan(750, 940),
+    center: onPlan(800, 610),
     description: 'Kampus 2 Universitas Kuningan berada di Jl. Pramuka No. 67, Purwawinangun. Gedung FKOM mengelilingi lapangan tengah, dengan pintu masuk menghadap Jalan Pramuka.',
     hours: 'Layanan admisi · Senin–Sabtu · 08.00–16.00 WIB',
-    facilities: ['Ruang kuliah', ...laboratories.map(room => room.name), assistantRoom.name],
+    facilities: ['Kelas A–F dan O–S di Lantai 1', 'Kelas G–M dan administrasi di Ground', 'Parkiran terbuka di bawah sayap kiri', ...laboratories.map(room => room.name), assistantRoom.name],
   },
   ...laboratories,
   assistantRoom,
+  ...classrooms.filter(room => room.floor === 1),
+  ...secretariats.filter(room => room.floor === 1),
+  ...sideClassrooms,
+  ...secretariats.filter(room => room.floor === 'G'),
+  ...classrooms.filter(room => room.floor === 'G'),
+  ...offices,
+  ...courtRooms,
+  ...rightFacilities,
+  parking,
   {
-    id: 'ukm-timbal', campus: 2, roofSection: -1,
+    id: 'ukm-timbal', campus: 2, floor: 'G', singleStorey: true, roofSection: -1,
     name: 'Sekretariat UKM Timbal',
     label: 'UKM Timbal',
     category: 'Fasilitas Umum',
@@ -337,7 +508,7 @@ export const pramuka: Building[] = [
     facilities: ['Ruang sekretariat UKM Timbal'],
   },
   {
-    id: 'bem-fkom', campus: 2, roofSection: 0,
+    id: 'bem-fkom', campus: 2, floor: 'G', singleStorey: true, roofSection: 0,
     name: 'Sekretariat BEM FKOM',
     label: 'BEM',
     category: 'Fasilitas Umum',
@@ -348,7 +519,7 @@ export const pramuka: Building[] = [
     facilities: ['Ruang sekretariat BEM'],
   },
   {
-    id: 'kantin-fkom', campus: 2, roofSection: 1,
+    id: 'kantin-fkom', campus: 2, floor: 'G', singleStorey: true, roofSection: 1,
     name: 'Kantin FKOM',
     label: 'Kantin',
     category: 'Fasilitas Umum',
@@ -359,7 +530,7 @@ export const pramuka: Building[] = [
     facilities: ['Area makan dan minum'],
   },
   {
-    id: 'perpustakaan-fkom', campus: 2,
+    id: 'perpustakaan-fkom', campus: 2, floor: 'G', singleStorey: true,
     name: 'Perpustakaan FKOM',
     label: 'Perpustakaan',
     category: 'Fasilitas Umum',

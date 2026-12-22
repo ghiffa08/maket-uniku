@@ -469,7 +469,7 @@ header {
 .gate-button:hover, .gate-button:focus-visible { background: #203449; box-shadow: 0 0 0 5px #ffba2738; }
 .overlay:has(.gate-road:hover) ~ .gateway i { box-shadow: 0 0 0 6px #ffba2744; }
 
-[data-campus="2"] .filters { gap: clamp(12px, 4vw, 48px); }
+[data-campus="2"] .filters { gap: clamp(12px, 2.6vw, 48px); }
 @media (max-width: 767px) {
   [data-campus="2"] .filters { gap: 0; }
 }
@@ -539,7 +539,7 @@ header {
 /* Reveal individual lab pins only once they have space on the roof. */
 .lab-group { display: none; }
 .lab-overview .lab-group { display: block; }
-.lab-overview:has(.lab-group) [data-lab] { display: none; }
+.lab-overview:has(.lab-group) :is([data-lab], [data-office]) { display: none; }
 .lab-group button {
   position: absolute; transform: translate(-50%, -50%); pointer-events: auto;
   border: 1px solid #ffffffc9; border-radius: 20px; padding: 7px 9px;
@@ -547,19 +547,26 @@ header {
   box-shadow: 0 2px 7px #0004; white-space: nowrap; gap: 5px;
 }
 .lab-group button:hover { color: var(--accent); }
-.app:not(.focused) .labels [data-lab] .map-label { font-size: 11px; }
-.app:not(.focused) .labels [data-lab] .map-label i {
+.app:not(.focused) .labels :is([data-lab], [data-office]) .map-label { font-size: 11px; }
+.app:not(.focused) .labels :is([data-lab], [data-office]) .map-label i {
   width: 28px; height: 28px; box-shadow: 0 0 0 3px #ffffff25, 0 1px 5px #0004;
 }
-.app:not(.focused) .labels [data-lab] .map-label svg { width: 15px; height: 15px; }
-.app:not(.focused) .labels [data-lab] .map-label span { top: calc(100% + 4px); }
-.app:not(.focused) .labels [data-lab] :is([data-id="aslab"],[data-id="lab-gambar"],[data-id="lab-aplikasi"]) span {
+.app:not(.focused) .labels :is([data-lab], [data-office]) .map-label svg { width: 15px; height: 15px; }
+.app:not(.focused) .labels :is([data-lab], [data-office]) .map-label span { top: calc(100% + 4px); }
+.app:not(.focused) .labels :is([data-lab], [data-office]) :is([data-id="aslab"],[data-id="lab-gambar"],[data-id="lab-aplikasi"],[data-id="kantor-prodi-si"],[data-id="kantor-wadek"]) span {
   top: auto; bottom: calc(100% + 4px);
 }
-.app:not(.focused) .labels.lab-sideways [data-lab] .map-label span { display: none; }
-.app:not(.focused) .labels:is(.lab-overview,.lab-sideways) [data-lab] .map-label i { display: grid; }
-.app:not(.focused) .model .labels:not(.detailed) [data-lab] .map-label { font-size: 10px; }
-.app:not(.focused) .model .labels [data-lab] .map-label i { color: white; background: #243548; }
+.app:not(.focused) .labels.lab-sideways :is([data-lab], [data-office]) .map-label span { display: none; }
+.app:not(.focused) .labels:is(.lab-overview,.lab-sideways) :is([data-lab], [data-office]) .map-label i { display: grid; }
+.app:not(.focused) .model .labels:not(.detailed) :is([data-lab], [data-office]) .map-label { font-size: 10px; }
+/* Stagger the middle label in each narrow row of three labs. */
+.app:not(.focused) .model .labels:not(.compact,.detailed,.lab-sideways) :is([data-lab], [data-office]) .map-label:not([data-id="aslab"]) {
+  translate: 0 6px;
+}
+.app:not(.focused) .model .labels:not(.compact,.detailed,.lab-sideways) :is([data-lab], [data-office]) .map-label:is([data-id="lab-gambar"],[data-id="lab-aplikasi"],[data-id="kantor-prodi-si"],[data-id="kantor-wadek"]) {
+  translate: 0 -24px;
+}
+.app:not(.focused) .model .labels :is([data-lab], [data-office]) .map-label i { color: white; background: #243548; }
 @media (max-width: 767px) {
   [data-campus="2"] .compact [data-id="lapangan-fkom"] span { left: auto; right: calc(100% + 6px); transform: translateY(-50%); top: 50%; }
   [data-campus="2"] .compact [data-id="fkom"] span { left: calc(100% + 6px); transform: translateY(-50%); top: 50%; }
@@ -572,4 +579,212 @@ header {
 @media (max-width: 360px) {
   .lab-group button { font-size: 10px; padding: 6px 8px; }
   .lab-group svg { display: none; }
+}
+
+/* FKOM floor switcher */
+.fkom-floors {
+  position: absolute;
+  z-index: 2;
+  left: var(--edge);
+  top: 47%;
+  transform: translateY(-50%);
+  background: #fffffff2;
+  backdrop-filter: blur(14px);
+  color: #243344;
+  width: 176px;
+  border: 1px solid #2334481f;
+  border-radius: 18px;
+  box-shadow: 0 6px 26px #28344917, 0 2px 5px #2834490b;
+  padding: 7px;
+  display: grid;
+  gap: 2px;
+}
+.fkom-floors h2 {
+  display: flex;
+  align-items: center;
+  font: 700 11px var(--font-mono);
+  letter-spacing: .09em;
+  text-transform: uppercase;
+  gap: 8px;
+  margin: 8px 10px 10px;
+}
+.fkom-floors button {
+  justify-content: flex-start;
+  border-radius: 11px;
+  min-height: 44px;
+  padding: 0 11px 0 8px;
+  font-size: 13px;
+  font-weight: 650;
+}
+.fkom-floors b {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  font: 700 14px var(--font-mono);
+  background: #e9edf1;
+  border-radius: 8px;
+}
+.fkom-floors button > svg { margin-left: auto; }
+.fkom-floors button:hover { background: #e9edf1; }
+.fkom-floors button[aria-pressed=true] { background: #253442; color: white; }
+.fkom-floors button[aria-pressed=true] b { color: #222f3b; background: var(--accent); }
+.fkom-floors button[aria-pressed=true] > svg { color: var(--accent); }
+.roof-entry button {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  pointer-events: auto;
+  font-size: 12px;
+  font-weight: 750;
+  background: #182632e8;
+  border: 1px solid #ffffffb5;
+  box-shadow: 0 2px 6px #1d172033;
+  border-radius: 24px;
+  padding: 6px 11px;
+  gap: 6px;
+}
+.roof-entry button:hover { color: var(--accent); }
+.pitched-roofs, .low-roofs {
+  transition: opacity .28s ease, transform .36s ease;
+  cursor: pointer;
+}
+[data-covered] [data-open=true] {
+  opacity: 0;
+  transform: translateY(-74px);
+  pointer-events: none;
+}
+[data-pitch] { cursor: pointer; }
+[data-pitch]:hover { filter: brightness(1.1); }
+@media (max-width: 990px), (max-aspect-ratio: 6/5) {
+  .fkom-floors {
+    display: flex;
+    width: auto;
+    left: 50%;
+    top: calc(16px + var(--edge));
+    transform: translateX(-50%);
+    border-radius: 24px;
+    padding: 4px;
+    white-space: nowrap;
+  }
+  .fkom-floors button { min-height: 34px; padding: 0 10px; font-size: 12px; border-radius: 20px; gap: 4px; }
+  .fkom-floors b { background: transparent; height: auto; width: auto; font-size: 12px; }
+  .fkom-floors button[aria-pressed=true] b { background: none; color: var(--accent); }
+  .fkom-floors h2, .fkom-floors .lucide-check, .fkom-floors button:is([data-level="1"], [data-level="G"]) b,
+  .fkom-floors button[data-level="B"] span { display: none; }
+}
+@media (min-width: 768px) and (max-width: 990px), (min-width: 768px) and (max-aspect-ratio: 6/5) {
+  .fkom-floors { top: calc(70px + var(--edge)); left: var(--edge); transform: none; }
+}
+@media (max-width: 767px) {
+  .fkom-floors { top: calc(110px + max(var(--edge), env(safe-area-inset-top))); }
+}
+@media (max-height: 510px) and (orientation: landscape) {
+  .fkom-floors { top: 56px; left: var(--edge); transform: none; }
+}
+
+@media (max-width: 767px) and (max-height: 640px) and (orientation: portrait) {
+  .model .compact .roof-entry button { padding: 4px 8px; font-size: 10px; translate: 0 -6px; }
+  .model .compact .lab-group button { padding: 5px 6px; font-size: 9px; translate: 6px 0; }
+  .model .compact .lab-group svg { display: none; }
+}
+
+/* Keep each classroom selectable even in the phone overview. */
+.app:not(.focused) .labels .map-label[data-classroom] {
+  font-size: 12px;
+  font-weight: 750;
+}
+.app:not(.focused) .scene:not(.model) .labels:not(.detailed) .map-label[data-classroom] {
+  background: #13283ae0;
+  border: 1px solid #fffb;
+  border-radius: 18px;
+  padding: 4px 8px;
+  font-size: 11px;
+}
+.app:not(.focused) .scene:not(.model) .labels:not(.detailed) [data-classroom] span {
+  position: static;
+  transform: none;
+}
+.app:not(.focused) .labels:not(.detailed) [data-classroom] i,
+.app:not(.focused) .labels.compact [data-classroom] span { display: none; }
+.app:not(.focused) .labels.compact [data-classroom]::before { content: attr(data-classroom); }
+.app:not(.focused) .scene .labels.compact .map-label[data-classroom] {
+  padding: 0;
+  width: 22px;
+  height: 22px;
+  font-size: 11px;
+}
+.app:not(.focused) .scene:not(.model) .labels:not(.detailed) [data-classroom]:hover {
+  background: #864400;
+}
+
+.filter-short { display: none; }
+@media (max-width: 1040px), (max-height: 510px) {
+  [data-campus="2"] .filter-full { display: none; }
+  [data-campus="2"] .filter-short { display: inline; }
+}
+
+@media (max-width: 767px) and (max-height: 640px) {
+  .app:not(.focused) .compact :is([data-id="parkir-fkom"], [data-id="lapangan-fkom"], [data-id="perpustakaan-fkom"], [data-id="fkom"]) span { display: none; }
+  .app:not(.focused) .compact :is([data-id="parkir-fkom"], [data-id="lapangan-fkom"], [data-id="perpustakaan-fkom"], [data-id="fkom"]) i { width: 19px; height: 19px; }
+  .app:not(.focused) .compact [data-section] .map-label { translate: -26px -10px; }
+  .app:not(.focused) .compact [data-section="-1"] .map-label { translate: -26px -40px; }
+  .app:not(.focused) .compact [data-section="1"] .map-label { translate: -26px 20px; }
+  .app:not(.focused) .scene .labels.compact .map-label[data-classroom] { width: 16px; height: 16px; font-size: 10px; }
+  .app:not(.focused) .labels.lab-overview :is([data-lab], [data-office]) .map-label i { width: 23px; height: 23px; }
+}
+
+/* Narrow pairs at the end of the classroom row. */
+.app:not(.focused) .labels [data-secretariat] i { display: none; }
+.app:not(.focused) .scene:not(.model) .labels [data-secretariat] {
+  background: #243148ec; border-radius: 14px; padding: 3px 6px; font-size: 11px;
+}
+.app:not(.focused) .scene:not(.model) .labels [data-secretariat] span {
+  position: static; transform: none;
+}
+.app:not(.focused) .scene .labels:not(.detailed) [data-secretariat] span { display: none; }
+.app:not(.focused) .labels:not(.detailed) [data-secretariat]::before {
+  content: attr(data-secretariat); font-size: 10px; font-weight: 750;
+}
+.app:not(.focused) .labels [data-secretariat]:is([data-id="sekre-pbk"],[data-id="sekre-hima-ti"]) { translate: 0 -12px; }
+.app:not(.focused) .labels [data-secretariat]:is([data-id="sekre-hima-dkv"],[data-id="sekre-hima-si"]) { translate: 0 12px; }
+.app:not(.focused) .labels.compact [data-secretariat]::before { font-size: 8px; }
+/* Short labels for the single-storey buildings beside the sports court. */
+.app:not(.focused) .scene .labels:not(.detailed) [data-id="lab-teknik-sipil"] span {
+  width: 58px; text-align: center; white-space: normal; line-height: 1.12;
+}
+.app:not(.focused) .scene .labels:not(.detailed) :is([data-id="lab-teknik-sipil"],[data-id="pantry-fkom"]) {
+  font-size: 11px;
+}
+.app:not(.focused) .scene .labels.compact [data-id="lab-teknik-sipil"] span { width: 39px; }
+.app:not(.focused) .scene .labels.compact :is([data-id="lab-teknik-sipil"],[data-id="pantry-fkom"]) {
+  font-size: 9px; padding: 0 1px;
+}
+.app:not(.focused) .scene:not(.model) .labels [data-court] {
+  background: #243148ec; border-radius: 12px; font-size: 11px; padding: 3px 6px;
+}
+.app:not(.focused) :is(.scene:not(.model) .labels, .labels.compact) [data-court] i { display: none; }
+.app:not(.focused) :is(.scene:not(.model) .labels, .labels.compact) [data-court] span {
+  position: static; transform: none; display: block;
+}
+.app:not(.focused) .scene .labels.compact [data-court] {
+  font-size: 10px; padding: 1px 3px;
+}
+.app:not(.focused) .model .labels:not(.compact,.detailed) [data-secretariat]::before { display: none; }
+.app:not(.focused) .model .labels:not(.compact,.detailed) [data-secretariat] span {
+  display: block; width: 31px; white-space: normal; font-size: 9px; text-align: center;
+}
+@media (max-height: 640px) and (max-width: 767px) {
+  .app:not(.focused) .scene .labels.compact [data-secretariat] { padding: 0; }
+  .app:not(.focused) .scene .labels.compact [data-secretariat]:is([data-id="sekre-pbk"],[data-id="sekre-hima-ti"]) { translate: 0 -6px; }
+  .app:not(.focused) .scene .labels.compact [data-secretariat]:is([data-id="sekre-hima-dkv"],[data-id="sekre-hima-si"]) { translate: 0 6px; }
+  .app:not(.focused) .scene .labels.compact [data-court] {
+    font-size: 8px; padding: 0; translate: 12px 0;
+  }
+  .app:not(.focused) .scene .labels.compact :is([data-id="pantry-fkom"],[data-id="lab-teknik-sipil"]) {
+    translate: -3px -2px;
+  }
+  .app:not(.focused) .scene .labels.compact [data-id="lab-teknik-sipil"] span { display: none; }
+  .app:not(.focused) .scene .labels.compact [data-id="lab-teknik-sipil"]::before {
+    content: 'Lab TS';
+  }
 }

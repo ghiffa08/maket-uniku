@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Box, CircleCheck, List, PenTool, Satellite, X } from 'lucide-react'
 import type { Campus } from './data/geo'
 import { allLocations, buildings, pramuka, type Building, type Filter, type Point } from './data/buildings'
+import { FkomFloors, type FkomLevel } from './components/FkomFloors'
 import { CampusMap } from './components/CampusMap'
 import { DevTracer } from './components/DevTracer'
 import { DirectoryPanel } from './components/DirectoryPanel'
@@ -13,6 +14,7 @@ export default function App() {
   const [flying, setFlying] = useState(false)
   const [tour, setTour] = useState(allLocations)
   const [model, setModel] = useState(false)
+  const [level, setLevel] = useState<FkomLevel>('roof')
   const showModel = model && !flying
   const [directory, setDirectory] = useState(false)
   const [filter, setFilter] = useState<Filter>('Semua')
@@ -20,6 +22,7 @@ export default function App() {
   const [step, setStep] = useState<number | null>(null)
   const [revision, setRevision] = useState(0)
   const [tracing, setTracing] = useState(() => new URLSearchParams(location.search).get('dev') === 'true')
+  const floorEnabled = (showModel || level !== 'roof') && campus === 2 && !tracing && !flying
   const [points, setPoints] = useState<Point[]>([])
   const [toast, setToast] = useState<{ message: string } | null>(null)
   const notify = (message: string) => setToast({ message })
@@ -36,7 +39,22 @@ export default function App() {
     setFilter(nextFilter)
     setRevision(r => r + 1)
   }
+  function changeLevel(next: FkomLevel) {
+    if (next === level) return
+    const sharedFilter = filter === 'Ruang Kelas' || filter === 'Laboratorium' || filter === 'Fasilitas Umum'
+    const keepFilter = sharedFilter && (next === 'G' || next === '1')
+    if (selected || (filter !== 'Semua' && !keepFilter)) reset()
+    setLevel(next)
+  }
+  function filterSites(next: Filter) {
+    if (campus === 2 && next !== 'Semua' && next !== 'Olahraga') {
+      const lowerClasses = (next === 'Ruang Kelas' || next === 'Laboratorium') && (level === 'G' || level === 'B')
+      setLevel(next === 'Administrasi' || next === 'Fasilitas Umum' || lowerClasses ? 'G' : '1')
+    }
+    reset(next)
+  }
   function switchCampus() {
+    setLevel('roof')
     reset()
     setCampus(campus === 1 ? 2 : 1)
     setPoints([])
@@ -50,6 +68,9 @@ export default function App() {
   }
   function focus(building: Building, index: number | null = null) {
     setDirectory(false)
+    if (building.floor === 'G') setLevel(building.id === 'parkir-fkom' && level === 'B' ? 'B' : 'G')
+    else if (building.floor === 1 || building.id === 'fkom') setLevel('1')
+    else if (building.campus !== 2 || campus !== 2) setLevel('roof')
     setCampus(building.campus ?? 1)
     setSelected(building)
     setStep(index)
@@ -91,7 +112,7 @@ export default function App() {
 
   return (
     <main data-campus={campus} data-flying={flying} data-mode={showModel ? 'model' : 'satellite'} className={'app' + (selected ? ' focused' : '') + (step !== null ? ' touring' : '') + (directory ? ' browsing' : '')}>
-      <CampusMap campus={campus} setFlying={setFlying} onSwitch={switchCampus} onShowLabs={() => reset('Laboratorium')} onSatelliteFailure={satelliteFailed} selected={selected} onSelect={b => focus(b, step === null ? null : tour.indexOf(b))}
+      <CampusMap campus={campus} setFlying={setFlying} onSwitch={switchCampus} level={level} onOpenFloor={changeLevel} onFilter={filterSites} onSatelliteFailure={satelliteFailed} selected={selected} onSelect={b => focus(b, step === null ? null : tour.indexOf(b))}
         model={showModel} filter={filter} tracing={tracing} points={points}
         onPoint={p => setPoints(previous => [...previous, p])} onReset={() => reset()} revision={revision} />
       <header>
@@ -112,10 +133,12 @@ export default function App() {
           </button>}
         </div>
       </header>
+      {floorEnabled && !directory && !selected &&
+        <FkomFloors satellite={!showModel} active={!showModel && level === 'B' ? 'G' : level} onChange={changeLevel} />}
       {directory && <DirectoryPanel onSelect={focus} onClose={() => setDirectory(false)} />}
       {!flying && selected && <InfoDrawer key={selected.id} building={selected} onClose={() => reset(filter)} notify={notify} />}
       {tracing ? <DevTracer points={points} setPoints={setPoints} onClose={toggleTracer} notify={notify} /> :
-        <TourControls campus={campus} filter={filter} onFilter={reset} step={step} onStep={tourStep} />}
+        <TourControls campus={campus} filter={filter} onFilter={filterSites} step={step} onStep={tourStep} />}
       {flying && <div className="flight" role="status">
         <div><span>Universitas Kuningan</span><strong>{campus === 2 ? 'Kampus 2 · FKOM' : 'Kampus 1'}</strong>
           <p>{campus === 2 ? 'Jalan Pramuka' : 'Jalan Cut Nyak Dhien'}</p>

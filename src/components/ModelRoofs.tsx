@@ -1,9 +1,6 @@
-import { pramukaAngle } from '../data/pramukaPlan'
-
 // Small service structures give the flat terraces a sense of scale.
 // Locations are in the local map grid, like the enclosing polygons.
 const equipment: Record<string, number[][]> = {
-  fkom: [[5040,2110,88,98,41], [3510,2570,125,69,55]],
   rektorat: [[3384,1297,106,73,52], [3505,1297,54,66,30], [3782,1606,63,80,34]],
   pascasarjana: [[2959,1177,70,103,43], [2959,1290,70,42,28]],
   perpustakaan: [[2754,2211,96,65,39]],
@@ -16,14 +13,14 @@ const equipment: Record<string, number[][]> = {
 }
 
 const trims: Record<string, string> = {
-  aslab: '#309d9a', fkom: '#f9b959', kantin: '#ee6c68', 'kantin-fkom': '#ee6c68', 'bem-fkom': '#ee6c68', 'ukm-timbal': '#ee6c68', 'student-center': '#ff995a', digicorner: '#ffc454',
+  kantin: '#ee6c68', 'student-center': '#ff995a', digicorner: '#ffc454',
   masjid: '#91d1bc', 'pos-satpam': '#fa7865', atm: '#4caad4',
 }
 
-function Vent({box, angle}: { box: number[]; angle: number }) {
+function Vent({box}: { box: number[] }) {
   const [x,y,w,h,height] = box
   const dx = -height * .15, dy = -height * .46
-  return <g transform={`translate(${x} ${y}) rotate(${angle} ${w/2} ${h/2})`}>
+  return <g transform={`translate(${x} ${y})`}>
     <rect x={height * .16} y={height * .18} width={w} height={h} fill="#42404b" opacity=".19" />
     <path fill="#8a909b" d={`M0 ${h}h${w}l${dx} ${dy}h${-w}Z`} />
     <path fill="#cdd1da" d={`M${w} 0v${h}l${dx} ${dy}v${-h}Z`} />
@@ -33,15 +30,14 @@ function Vent({box, angle}: { box: number[]; angle: number }) {
 }
 
 export function RoofDetail({id, index, points}: {id: string; index: number; points: string}) {
-  const lab = id.startsWith('lab-')
   const clip = 'roof-' + id + '-' + index
   return (
     <g pointerEvents="none">
       <clipPath id={clip}><polygon points={points} /></clipPath>
       <g clipPath={`url(#${clip})`}>
-        <polygon points={points} stroke="#6a6371" opacity=".25" strokeWidth={lab ? 14 : 37} fill="none" />
-        <polygon points={points} stroke={lab ? trims.fkom : trims[id] ?? '#fafaff'} strokeWidth={lab ? 9 : 24} fill="none" />
-        {equipment[id]?.map(box => <Vent key={box.join(',')} box={box} angle={id === 'fkom' ? pramukaAngle : 0} />)}
+        <polygon points={points} stroke="#6a6371" opacity=".25" strokeWidth={37} fill="none" />
+        <polygon points={points} stroke={trims[id] ?? '#fafaff'} strokeWidth={24} fill="none" />
+        {equipment[id]?.map(box => <Vent key={box.join(',')} box={box} />)}
         {id === 'masjid' && <g transform="translate(4366 2305) scale(.82)">
           <ellipse rx="150" ry="84" cx="-30" cy="14" fill="#374f59" opacity=".19" />
           <ellipse rx="132" ry="79" fill="#f5fcfa" />

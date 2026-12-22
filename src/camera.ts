@@ -3,7 +3,7 @@ import { grid, onPlan, satelliteCamera, toLngLat, type Campus } from './data/geo
 
 export type Size = { width: number; height: number }
 
-export function getCamera(view: Size, focus: Building | null, filter: Filter, campus: Campus) {
+export function getCamera(view: Size, focus: Building | null, filter: Filter, campus: Campus, filterFloor?: 1 | 'G') {
   const { width: w, height: screenHeight } = view
   const landscapePhone = screenHeight <= 510 && w > screenHeight
   const mobile = w < 768 && !landscapePhone
@@ -11,14 +11,17 @@ export function getCamera(view: Size, focus: Building | null, filter: Filter, ca
   const h = screenHeight - inset
   const buildings = sitesByCampus[campus]
   // Leave the gate above the bottom controls, even on short phone screens.
-  const unit = mobile ? Math.max(.045, Math.min((w - 44) / 3040, (h - 222) / 3180))
+  // Reserve space above the gate for the FKOM floor switcher on short phones.
+  // Apply this in both modes so switching to the model doesn't move the camera.
+  const floorSpace = mobile && campus === 2 ? Math.min(44, Math.max(0, 600 - h)) : 0
+  const unit = mobile ? Math.max(.045, Math.min((w - 44) / 3040, (h - 222 - floorSpace) / 3180))
     : Math.min(w / 3780, h / 3660)
   const centerY = campus === 1 ? 1785 : onPlan(775, 660).y
   const home = satelliteCamera({
     x: campus === 1 ? 4096 : onPlan(765, 650).x,
-    y: centerY + (mobile ? 95 / unit : 0),
+    y: centerY + (mobile ? (95 - floorSpace / 2) / unit : 0),
   }, unit, campus)
-  const stops = focus ? [focus] : filter === 'Semua' ? [] : buildings.filter(b => b.category === filter)
+  const stops = focus ? [focus] : filter === 'Semua' ? [] : buildings.filter(b => b.category === filter && (!filterFloor || b.floor === filterFloor))
   if (!stops.length) return { inset, home, target: home }
 
   const points = stops.flatMap(b => outlines(b).join(' ').split(/\s+/).map(pair => {
@@ -36,11 +39,13 @@ export function getCamera(view: Size, focus: Building | null, filter: Filter, ca
   const radius = Math.hypot(xRadius, yRadius)
   const fit = focus ? Math.min(availableW, availableH) / (2.18 * radius)
     : Math.min(w / (2*xRadius + 480), availableH / (2*yRadius + 340))
-  if (!focus && filter === 'Laboratorium') {
-    const scale = Math.min(w / (2*xRadius + 290), (h - 165) / (2*yRadius + 150), .58)
+  if (!focus && (filter === 'Laboratorium' || filter === 'Ruang Kelas' || (campus === 2 && filter === 'Administrasi'))) {
+    const row = filter === 'Ruang Kelas'
+    const panel = row && w > 990 && w / screenHeight > 1.2 ? 212 : 0
+    const scale = Math.min((w - panel) / (2*xRadius + 290), (h - (row && !mobile ? 250 : 165)) / (2*yRadius + 150), .58)
     return {inset, home, target: {
       ...satelliteCamera(center, Math.max(scale, unit), campus),
-      offset: [0, mobile ? -68 : -18] as [number, number],
+      offset: [panel / 2, mobile ? -68 : -18] as [number, number],
     }}
   }
   const pixels = focus ? Math.min(unit * 4, fit) : Math.min(unit, fit)

@@ -30,7 +30,7 @@ Buka alamat lokal yang ditampilkan Vite di peramban dengan WebGL aktif. Koneksi 
 
 ## Berpindah kampus
 
-- Klik **Kampus 2 · FKOM** di jalan masuk dekat gerbang Kampus 1 atau ketuk ruas jalan di depannya. Untuk kembali, klik **Kampus 1** di Jalan Pramuka.
+- Peta dibuka di **Kampus 2 · FKOM**. Klik **Kampus 1** di Jalan Pramuka untuk berpindah. Untuk kembali, pilih **Kampus 2 · FKOM** di gerbang Kampus 1.
 - Kamera MapLibre melintas di atas kota selama 3,3 detik. Mode Maket menggunakan citra satelit selama transisi lalu kembali ke Maket di tujuan. Dengan preferensi pengurangan gerakan, kamera langsung menuju tujuan.
 - Di Kampus 2, pilih **Tampak depan** di sebelah **Maket** atau **Lihat tampak depan** di panel FKOM. Di mode Atap, klik fasad biru dan kuning untuk membuka [model 3D](docs/fkom-depan.png). Model Three.js memakai poligon atap dari denah FKOM dan detail fasad dari tiga referensi Street View pengguna. Tinggi, ornamen, dan lambang merupakan perkiraan visual. Geser untuk memutar kamera, gunakan roda tetikus atau cubit untuk memperbesar, lalu pilih **Kembali ke peta** atau tekan Esc. **Buka denah** membuka Lantai 1 di Maket.
 - Direktori mencakup kedua kampus. Cari FKOM atau Kampus 2 untuk langsung memilih tujuan. Filter kategori mengikuti kampus yang sedang dibuka. Tur dimulai di kampus aktif dan mencakup kedua kampus.

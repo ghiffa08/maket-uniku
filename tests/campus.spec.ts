@@ -17,9 +17,15 @@ const map = async (page: Page, path = '/') => {
   await expect(page.locator('.overlay')).toHaveAttribute('viewBox', '0 0 8192 4044')
 }
 
+const campusOne = async (page: Page) => {
+  await map(page)
+  await button(page, 'Ke Kampus 1').click()
+  await expect(page.locator('main')).toHaveAttribute('data-flying', 'false', {timeout: 8000})
+}
+
 test('MapLibre requests raster tiles and registers every campus polygon', async ({ page }) => {
   const tile = page.waitForRequest('**/World_Imagery/MapServer/tile/18/**')
-  await map(page)
+  await campusOne(page)
   expect((await tile).url()).toContain('/tile/18/')
   await expect(page.locator('.maplibregl-canvas')).toBeVisible()
   await expect(page.locator('.scene img')).toHaveCount(0)
@@ -45,7 +51,7 @@ test('tile failure switches to Maket and allows a satellite retry', async ({page
 })
 
 test('rotation keeps the satellite and Maket aligned with upright labels', async ({page}) => {
-  await map(page)
+  await campusOne(page)
   const roof = page.locator('[data-location="rektorat"]')
   const pin = button(page, 'Gedung Rektorat')
   const bearing = () => roof.evaluate(node => {
@@ -71,7 +77,7 @@ test('rotation keeps the satellite and Maket aligned with upright labels', async
 
 test('mode, filters, directory, indoor notice and all tour stops', async ({ page }) => {
   test.setTimeout(90000)
-  await map(page)
+  await campusOne(page)
   await button(page, 'Maket').click()
   await expect(page.locator('.campus-model')).toBeVisible()
   await button(page, 'Satelit').click()
@@ -109,7 +115,7 @@ test('mode, filters, directory, indoor notice and all tour stops', async ({ page
 })
 
 test('Maket keeps all satellite outlines and the same camera, with clickable unlabelled blocks', async ({ page }) => {
-  await map(page)
+  await campusOne(page)
   const overlay = page.locator('.overlay')
   const initial = (await overlay.boundingBox())!
   await page.mouse.move(640, 450)
@@ -158,7 +164,7 @@ test('Maket keeps all satellite outlines and the same camera, with clickable unl
 })
 
 test('Maket keeps buildings clear of the road edges, including the front of Rektorat', async ({ page }) => {
-  await map(page)
+  await campusOne(page)
   await button(page, 'Maket').click()
   await expect(page.locator('[data-wall="rektorat"]')).toBeVisible()
   const overlaps = await page.locator('[data-campus-roads]').evaluate(node => {
@@ -186,7 +192,7 @@ test('Maket keeps buildings clear of the road edges, including the front of Rekt
 })
 
 test('ATM and Pos Satpam are separate stops beside the foundation office', async ({ page }) => {
-  await map(page)
+  await campusOne(page)
   const atm = button(page, 'ATM')
   const guard = button(page, 'Pos Satpam')
   const left = (await atm.boundingBox())!
@@ -202,7 +208,7 @@ test('ATM and Pos Satpam are separate stops beside the foundation office', async
 })
 
 test('three FEB roofs share one spotlight and drawer', async ({ page }) => {
-  await map(page)
+  await campusOne(page)
   for (const [x, y] of [[5020, 920], [5020, 1175], [5520, 1610]]) {
     const box = (await page.locator('.overlay').boundingBox())!
     const coords = { x: box.x + x * box.width / 8192, y: box.y + y * box.height / 4044 }
@@ -232,10 +238,14 @@ test('tracer records native points after zoom and pan, ignores drag, copies cent
   const after = (await img.boundingBox())!
   expect(after.x - original.x).toBeGreaterThan(40)
   await expect(page.locator('.tracer textarea')).toHaveValue('')
+  // FKOM opens at a rotated bearing. Account for both rotation and scale.
   const expected: number[][] = []
   for (const [x, y] of [[600, 320], [900, 320], [900, 620]]) {
     await page.mouse.click(x, y)
-    expected.push([Math.round((x - after.x) * 8192 / after.width), Math.round((y - after.y) * 4044 / after.height)])
+    expected.push(await img.evaluate((node, [x,y]) => {
+      const p = new DOMPoint(x,y).matrixTransform((node as SVGSVGElement).getScreenCTM()!.inverse())
+      return [Math.round(p.x), Math.round(p.y)]
+    }, [x,y]))
   }
   const center = [0, 1].map(i => Math.round(expected.reduce((sum, point) => sum + point[i], 0) / 3))
   await button(page, 'Copy SVG Points').click()
@@ -248,13 +258,13 @@ test('tracer records native points after zoom and pan, ignores drag, copies cent
   await button(page, 'Hapus semua').click()
   await expect(page.locator('.tracer textarea')).toHaveValue('')
   await button(page, 'Tutup Dev Tracer').click()
-  await expect(page.locator('.map-label')).toHaveCount(buildings.length)
+  await expect(page.locator('[data-id="fkom"]')).toBeVisible()
 })
 
 test.describe('mobile', () => {
   test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } })
   test('pinch, touch selection, bottom sheet and tour', async ({ page }) => {
-    await map(page)
+    await campusOne(page)
     const cdp = await page.context().newCDPSession(page)
     const pinch = (gap: number, tilt = 0) => [{ x: 195 - gap, y: 400 - tilt }, { x: 195 + gap, y: 400 + tilt }]
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: pinch(35) })
@@ -291,7 +301,7 @@ test.describe('mobile', () => {
 
 test('new campus landmarks remain registered after resize and animated zoom', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' })
-  await map(page)
+  await campusOne(page)
   for (const [id, title] of [['yayasan','Gedung Yayasan Pendidikan Sang Adipati Kuningan'], ['kehutanan','Fakultas Kehutanan dan Lingkungan (FHUT)'], ['digicorner','Digicorner'], ['parkiran','Parkiran Kampus']]) {
     await page.locator('[data-id="' + id + '"]').click()
     await expect(page.locator('.info h2')).toHaveText(title)
@@ -310,27 +320,27 @@ test('new campus landmarks remain registered after resize and animated zoom', as
   }
 })
 
-test('campus gate flies over the city and lands on FKOM, then returns from Pramuka', async ({ page }) => {
+test('opens on FKOM, flies to Campus 1 and returns to Pramuka', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   await map(page)
-  const gate = button(page, 'Ke Kampus 2 · FKOM')
-  await expect(gate).toBeInViewport()
-  await gate.click()
+  await expect(page.locator('main')).toHaveAttribute('data-campus', '2')
+  await expect(page.locator('[data-id="fkom"]')).toBeInViewport()
+  await expect(button(page, 'Ke Kampus 1')).toBeInViewport()
+  await button(page, 'Ke Kampus 1').click()
+  await expect(page.locator('.flight')).toContainText('Kampus 1')
+  await expect(page.locator('[data-id="rektorat"]')).toBeInViewport({timeout: 7500})
+  await expect(button(page, 'Tampak depan')).toHaveCount(0)
+  await button(page, 'Ke Kampus 2 · FKOM').click()
   await expect(page.locator('.flight')).toContainText('Jalan Pramuka')
   await expect.poll(async () => Number.parseInt(await page.locator('output').textContent() ?? '100')).toBeLessThan(15)
-  await expect(page.locator('.flight')).toHaveCount(0)
+  await expect(page.locator('.flight')).toHaveCount(0, {timeout: 7500})
   await expect(page.locator('output')).toHaveText('100%')
   await expect(page.locator('[data-id="fkom"]')).toBeInViewport()
   await expect(page.locator('[data-location="rektorat"]')).toHaveCount(0)
-  await button(page, 'Ke Kampus 1').click()
-  await expect(page.locator('.flight')).toContainText('Kampus 1')
-  await expect(gate).toBeInViewport({timeout: 7500})
-  await expect(page.locator('[data-id="rektorat"]')).toBeInViewport()
 })
 
 test('FKOM model has square corners and preserves the satellite view', async ({page}) => {
   await map(page)
-  await button(page, 'Ke Kampus 2 · FKOM').click()
   await expect(page.locator('[data-id="fkom"]')).toBeInViewport()
   const court = (await page.locator('[data-id="lapangan-fkom"]').boundingBox())!
   const fkomPin = (await page.locator('[data-id="fkom"]').boundingBox())!
@@ -367,7 +377,6 @@ test('FKOM model has square corners and preserves the satellite view', async ({p
 
 test('FKOM has an undivided roof in front of ASLAB, separate side buildings and no private roof', async ({page}) => {
   await map(page)
-  await button(page, 'Ke Kampus 2 · FKOM').click()
   for (const mode of ['Satelit', 'Maket']) {
     await button(page, mode).click()
     if (mode === 'Maket') await button(page, 'Lantai 1').click()
@@ -403,7 +412,7 @@ test('FKOM has an undivided roof in front of ASLAB, separate side buildings and 
 
 test('entrance road, FKOM roofs, court, directory across campuses and Maket', async ({page}) => {
   test.setTimeout(90000)
-  await map(page)
+  await campusOne(page)
   const entrance = await page.locator('.gate-road').evaluate(el => {
     const point = new DOMPoint(617, 951).matrixTransform((el as SVGPathElement).getScreenCTM()!)
     return {x:point.x,y:point.y}
@@ -443,7 +452,6 @@ test('entrance road, FKOM roofs, court, directory across campuses and Maket', as
 test('gate and return are accessible on a phone', async ({page}) => {
   await page.setViewportSize({width: 375, height: 667})
   await map(page)
-  await button(page, 'Ke Kampus 2 · FKOM').click()
   await button(page, 'Lapangan Kampus 2').click()
   await expect(page.locator('.info h2')).toHaveText('Lapangan Kampus 2')
   await button(page, 'Tutup informasi').click()
@@ -453,7 +461,6 @@ test('gate and return are accessible on a phone', async ({page}) => {
 
 test('FKOM front roofs are separate from the faculty in both map modes', async ({page}) => {
   await map(page)
-  await button(page, 'Ke Kampus 2 · FKOM').click()
   for (const mode of ['Satelit', 'Maket']) {
     await button(page, mode).click()
     await button(page, 'Fakultas').click()
@@ -490,7 +497,6 @@ test('FKOM front roofs are separate from the faculty in both map modes', async (
 test('three FKOM rooms can be selected on a phone before and after rotation', async ({page}) => {
   await page.setViewportSize({width: 375, height: 667})
   await map(page)
-  await button(page, 'Ke Kampus 2 · FKOM').click()
   const names = ['Sekretariat UKM Timbal', 'Sekretariat BEM FKOM', 'Kantin FKOM']
   const rows = await Promise.all(names.map(async name => (await button(page, name).boundingBox())!.y))
   expect(rows[2]).toBeLessThan(rows[1])
@@ -509,7 +515,6 @@ test('three FKOM rooms can be selected on a phone before and after rotation', as
 
 test('FKOM lab wing follows the roof and the projecting assistant room', async ({page}) => {
   await map(page)
-  await button(page,'Ke Kampus 2 · FKOM').click()
   await expect(page.locator('[data-id="aslab"]')).toHaveText('ASLAB')
   const rooms = [...laboratories, assistantRoom]
   expect(laboratories.map(b => b.label)).toEqual(['Fotografi','Gambar','RPL','Multimedia','Aplikasi','Pemrograman'])
@@ -539,7 +544,6 @@ test('FKOM lab wing follows the roof and the projecting assistant room', async (
 test('phone can expand lab group and select each FKOM room', async ({page}) => {
   await page.setViewportSize({width:320,height:568})
   await map(page)
-  await button(page, 'Ke Kampus 2 · FKOM').click()
   await button(page, 'Perbesar laboratorium dan Ruang ASLAB').click()
   for (const room of [...laboratories, assistantRoom]) {
     await button(page, room.name).click({timeout:3000})
@@ -550,7 +554,7 @@ test('phone can expand lab group and select each FKOM room', async ({page}) => {
 
 
 test('FKOM starts covered, reveals rooms without moving and keeps the parking area open on both lower levels', async ({page}) => {
-  await map(page)
+  await campusOne(page)
   await button(page,'Maket').click()
   await expect(page.locator('.fkom-floors')).toHaveCount(0)
   await button(page,'Ke Kampus 2 · FKOM').click()
@@ -600,7 +604,6 @@ test('FKOM starts covered, reveals rooms without moving and keeps the parking ar
 test('phone switches FKOM levels and retains a usable gate', async ({page}) => {
   await page.setViewportSize({width:320,height:568})
   await map(page)
-  await button(page,'Ke Kampus 2 · FKOM').click()
   await button(page,'Maket').click()
   await button(page,'Lantai 1').click()
   await button(page,'Perbesar laboratorium dan Ruang ASLAB').click()
@@ -614,7 +617,6 @@ test('phone switches FKOM levels and retains a usable gate', async ({page}) => {
 
 test('FKOM stacks G–L below F–A and keeps single-storey roofs over Ground facilities', async ({page}) => {
   await map(page)
-  await button(page,'Ke Kampus 2 · FKOM').click()
   await button(page,'Maket').click()
   await button(page,'Lantai 1').click()
   await expect(page.locator('.low-roofs[data-open="false"] [data-pitch]')).toHaveCount(5)
@@ -650,7 +652,7 @@ test('FKOM stacks G–L below F–A and keeps single-storey roofs over Ground fa
 
 test('phone directory opens the correct classroom floor', async ({page}) => {
   await page.setViewportSize({width:375,height:667})
-  await map(page)
+  await campusOne(page)
   await button(page,'Maket').click()
   for (const [letter, level] of [['L','Ground'],['M','Ground'],['A','Lantai 1'],['O','Lantai 1'],['S','Lantai 1']]) {
     await button(page,'Direktori').click()
@@ -666,7 +668,6 @@ test('phone directory opens the correct classroom floor', async ({page}) => {
 
 test('FKOM places O next to the rear row and S by the canteen, with six offices below the labs', async ({page}) => {
   await map(page)
-  await button(page,'Ke Kampus 2 · FKOM').click()
   for (const mode of ['Maket', 'Satelit']) {
     await button(page,mode).click()
     await button(page,'Lantai 1').click()
@@ -700,7 +701,6 @@ test('FKOM places O next to the rear row and S by the canteen, with six offices 
 
 test('FKOM secretariats share two bays and the longest hall follows the library', async ({page}) => {
   await map(page)
-  await button(page, 'Ke Kampus 2 · FKOM').click()
   await button(page,'Maket').click()
   for (const mode of ['Maket', 'Satelit']) {
     await button(page,mode).click()
@@ -732,7 +732,6 @@ test('FKOM secretariats share two bays and the longest hall follows the library'
 
 test('FKOM court wing has the civil engineering lab, classroom M and the smaller pantry on Ground', async ({page}) => {
   await map(page)
-  await button(page,'Ke Kampus 2 · FKOM').click()
   await button(page,'Maket').click()
   await button(page,'Lantai 1').click()
   const rooms = ['lab-teknik-sipil','kelas-m','pantry-fkom','kantor-prodi-dkv','kantor-prodi-teknik-sipil']

@@ -12,7 +12,7 @@ import { InfoDrawer } from './components/InfoDrawer'
 import { TourControls } from './components/TourControls'
 
 export default function App() {
-  const [campus, setCampus] = useState<Campus>(1)
+  const [campus, setCampus] = useState<Campus>(2)
   const [flying, setFlying] = useState(false)
   const [tour, setTour] = useState(allLocations)
   const [front, setFront] = useState(false)

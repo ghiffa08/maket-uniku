@@ -22,6 +22,7 @@ type Props = {
   onSelect: (building: Building) => void
   filter: Filter
   level: FkomLevel
+  onFront: () => void
   onOpenFloor: (floor: FkomLevel) => void
   model: boolean
   tracing: boolean
@@ -40,7 +41,7 @@ const gateways = {
   },
   2: {
     pin: onPlan(905, 290),
-    path: 'M481 134L1059 336 1298 424 M897 291L848 412',
+    path: 'M481 134L1059 336 1298 424 M897 291L870 358',
     title: 'Kampus 1',
   },
 }
@@ -78,6 +79,7 @@ export function CampusMap(props: Props) {
   const tooltip = useRef<HTMLDivElement>(null)
   const [preview, setPreview] = useState<Point | null>(null)
   const labels = useRef<HTMLDivElement>(null)
+  const [modelAngle, setModelAngle] = useState<number>()
   const scene = useRef<HTMLDivElement>(null)
   const zoomText = useRef<HTMLOutputElement>(null)
   const pointer = useRef<Point | null>(null)
@@ -154,6 +156,7 @@ export function CampusMap(props: Props) {
       const a = (x.x-o.x)/grid.width, b = (x.y-o.y)/grid.width
       const c = (y.x-o.x)/grid.height, d = (y.y-o.y)/grid.height
       const scale = Math.hypot(a,b)
+      if (campus === 2 && model) setModelAngle(Math.round(Math.atan2(b,a) * 1800 / Math.PI) / 10)
       const tilt = Math.abs(Math.sin(Math.atan2(b,a) + (campus === 2 ? pramukaAngle * Math.PI / 180 : 0)))
       const style = scene.current.style
       style.transform = `matrix(${a},${b},${c},${d},${o.x},${o.y})`
@@ -174,7 +177,7 @@ export function CampusMap(props: Props) {
     map.on('move', position)
     map.on('movestart', moving)
     return () => { map.off('move', position); map.off('movestart', moving) }
-  }, [map, home, tracing, campus])
+  }, [map, home, tracing, campus, model])
 
   function showTooltip(event: PointerEvent, building: Building) {
     if (event.pointerType !== 'mouse' || event.buttons || tracing || map?.isMoving()) return
@@ -221,6 +224,9 @@ export function CampusMap(props: Props) {
                   setPreview(null)
                 } else {
                   const building = locationAt(e.target)
+                  if (level === 'roof' && e.target instanceof Element && e.target.closest('[data-street-bay]')) {
+                    return props.onFront()
+                  }
                   const surface = e.target instanceof Element && e.target.closest('[data-pitch], [data-wall]')
                   if (level && surface) {
                     const floor = surface.closest('.low-roofs, [data-single-storey]') ? 'G' : '1'
@@ -229,7 +235,7 @@ export function CampusMap(props: Props) {
                   if (building && buildings.includes(building)) onSelect(building)
                 }
               }}>
-              {model && <CampusModel campus={campus} level={level} />}
+              {model && <CampusModel angle={campus === 2 ? modelAngle : undefined} campus={campus} level={level} />}
               {!tracing && !selected && <path className="gate-road" transform={planTransform}
                 d={gate.path} fill="none" stroke="transparent" strokeWidth="40" strokeLinecap="round"
                 onClick={props.onSwitch} />}

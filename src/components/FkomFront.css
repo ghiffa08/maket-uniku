@@ -1,0 +1,76 @@
+.fkom-front {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  color: white;
+  background: #090d14;
+  user-select: none;
+}
+.fkom-front::backdrop { background: #090d14; }
+.front-scene { position: absolute; inset: 0; cursor: grab; touch-action: none; }
+.front-scene:active { cursor: grabbing; }
+.front-scene canvas {
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(#99c8eb, #f8fbff 52%);
+  pointer-events: none;
+}
+.front-caption span { font-size: 11px; color: #dce6ed; }
+.front-bar, .front-caption {
+  position: absolute;
+  inset-inline: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-inline: var(--edge);
+  pointer-events: none;
+  font-size: 13px;
+  font-weight: 650;
+}
+.front-bar {
+  top: 0;
+  padding-top: max(var(--edge), env(safe-area-inset-top));
+  padding-bottom: 56px;
+  background: linear-gradient(#08131d52, transparent);
+}
+.front-bar button, .front-bar .tool-group, .front-caption button { pointer-events: auto; }
+.front-bar .tool-group { display: flex; }
+.front-caption {
+  bottom: 0;
+  padding-top: 82px;
+  padding-bottom: max(var(--edge), env(safe-area-inset-bottom));
+  background: linear-gradient(transparent, #09131ef5);
+}
+.front-caption p {
+  font: 600 11px var(--font-mono);
+  letter-spacing: .13em;
+  text-transform: uppercase;
+  color: #ffca64;
+  text-shadow: var(--shadow);
+}
+.front-caption h2 { font-size: clamp(22px, 2.2vw, 36px); font-weight: 750; letter-spacing: -.03em; }
+.front-caption button { background: var(--accent); color: #172534; border-radius: 28px; padding: 13px 20px; font-weight: 750; }
+.front-caption button:hover { background: #ffcb69; }
+@media (max-width: 520px) {
+  .front-bar { font-size: 12px; }
+  .front-caption { flex-direction: column; align-items: start; gap: 14px; }
+  .front-caption p { font-size: 10px; }
+  .front-caption button { padding: 10px 16px; }
+  .header-actions:has(.front-trigger) .modes svg { display: none; }
+  .header-actions:has(.front-trigger) .modes button { padding-inline: 8px; }
+  .header-actions:has(.front-trigger) .directory-button { padding-inline: 10px; }
+}
+@media (max-width: 389px) {
+  .header-actions:has(.front-trigger) .directory-button { font-size: 0; gap: 0; }
+  .header-actions:has(.front-trigger) .modes button { padding-inline: 6px; }
+}
+@media (min-width: 521px) and (max-width: 900px) {
+  .header-actions:has(.front-trigger) .modes button { padding-inline: 8px; }
+  .header-actions:has(.front-trigger) .modes svg { display: none; }
+}

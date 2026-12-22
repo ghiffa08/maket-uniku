@@ -22,7 +22,6 @@ export const pramukaNeighbors = [
 ]
 const trees = [[411,259],[385,320],[310,495],[264,602],[218,726],[212,801],
   [1257,698],[1217,812],[1182,900],[1147,990],[1366,511],[1398,520],
-  [811,337],[948,393],[988,415],
   [258,385],[217,417],[863,90],[948,154],[1365,796],[536,1155],[1090,1170]]
 const upright = -sceneAngle(2)
 
@@ -30,9 +29,9 @@ export function PramukaLandscape() {
   return (
     <g transform={planTransform} pointerEvents="none">
       <g transform={localAxes}>
-        <path fill="url(#lawn)" d="M-24 -20H838V697H-70V142H-24Z" />
-        <rect x="118" y="-16" width="570" height="178" fill="#d8dce0" />
-        <rect x="365" y="-80" width="76" height="190" fill="#f5f4ed" />
+        <path fill="url(#lawn)" d="M-64 -20H838V697H-70Z" />
+        <rect x="78" y="-16" width="610" height="178" fill="#d8dce0" />
+        <rect x="365" y="-80" width="76" height="190" fill="#a7b2bc" />
         <g fill="none" stroke="#fff" strokeWidth="3">
           <path d="M138 4h180m156 0h180" />
           {Array.from({length:7}, (_, i) => <path key={i} d="M138 4v50M474 4v50" transform={`translate(${i*30} 0)`} />)}
@@ -53,6 +52,7 @@ export function PramukaLandscape() {
       {trees.map(([x,y], i) => <use key={i} href={i%4 ? '#broadleaf' : '#pine'}
         transform={`translate(${x} ${y}) rotate(${upright}) scale(${1.45 + (i%3)*.25})`} />)}
       <g transform={localAxes}>
+        {[344,462].map(x => <use key={x} href="#broadleaf" transform={`translate(${x} 9) rotate(${upright - pramukaAngle}) scale(1.05)`} />)}
         {[38, 97, 156].map(offset => <use key={offset} href="#broadleaf"
           transform={`translate(${courtBox.x + offset} ${courtBox.y + courtBox.height + 40}) rotate(${upright - pramukaAngle}) scale(1.1)`} />)}
         <use href="#car" color="#4f9ed8" transform="translate(303 29) rotate(90) scale(2.3)" />

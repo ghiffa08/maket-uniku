@@ -28,7 +28,7 @@ function rect(left: number, top: number, right: number, bottom: number) {
 // Three labs on either side of the covered central bay, facing the sports field.
 const west = 118, east = 688
 const front = 162, court = 324, rear = 527, backEdge = 659
-const leftEdge = -48, rightEdge = 814
+const leftEdge = -48, rightEdge = 814, studentRight = leftEdge + 126
 const centerBay = { left: 308, right: 498, top: 198 }
 // Roofs span entire wings, independent of the room partitions on level 1.
 // Use the same edges for the pitched surfaces and the underlying floor.
@@ -39,7 +39,7 @@ const wings = {
   leftInner: [west, court, 200, rear],
   rightInner: [560, court, east, rear],
   library: [east, -6, rightEdge, 192],
-  student: [-8, 0, west, front],
+  student: [leftEdge, 0, studentRight, front],
   labs: [west, front, east, court],
   assistant: [centerBay.left, 92, centerBay.right, centerBay.top],
 } as const
@@ -113,6 +113,11 @@ const officePlans = offices.map(({id}, index) => {
   return [id, labRoofs[index][1]] as const
 })
 
+const studentCenterX = (leftEdge + studentRight) / 2
+roomCenters.set('ukm-timbal', point(studentCenterX, 27))
+roomCenters.set('bem-fkom', point(studentCenterX, 81))
+roomCenters.set('kantin-fkom', point(studentCenterX, 135))
+
 export const courtBox = { x: 239, y: 360, width: 298, height: 119 }
 const footprints = new Map<string, readonly string[]>([
   ...labRoofs,
@@ -125,9 +130,9 @@ const footprints = new Map<string, readonly string[]>([
   ...courtPlans,
   ['parkir-fkom', [rect(...wings.left)]],
   ['aslab', [rect(...wings.assistant)]],
-  ['ukm-timbal', [rect(-8, 0, west, 54)]],
-  ['bem-fkom', [rect(-8, 54, west, 108)]],
-  ['kantin-fkom', [rect(-8, 108, west, front)]],
+  ['ukm-timbal', [rect(leftEdge, 0, studentRight, 54)]],
+  ['bem-fkom', [rect(leftEdge, 54, studentRight, 108)]],
+  ['kantin-fkom', [rect(leftEdge, 108, studentRight, front)]],
   ['perpustakaan-fkom', [rect(...wings.library)]],
   ['fkom', [rect(centerBay.left, centerBay.top, centerBay.right, court)]],
   ['lapangan-fkom', [rect(courtBox.x, courtBox.y, courtBox.x + courtBox.width, courtBox.y + courtBox.height)]],

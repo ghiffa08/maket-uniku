@@ -33,8 +33,9 @@ export function outlines(building: Building) {
 }
 
 // Ordered by tour stop. Roof traces on the georeferenced SVG grid in geo.ts.
-// Hours and room lists are illustrative until confirmed by campus staff.
 const weekday = 'Senin–Jumat · 08.00–16.00 WIB'
+const fkomHours = 'Senin–Sabtu · 08.00–16.00 WIB'
+const lectureHours = 'Senin–Sabtu · 07.30–17.00 WIB'
 const daily = 'Setiap hari · 06.00–18.00 WIB'
 
 export const buildings: Building[] = [
@@ -45,9 +46,15 @@ export const buildings: Building[] = [
     category: 'Administrasi',
     points: '3342,1243 3719,1246 3728,1545 3893,1559 3905,1864 3748,1864 3742,1594 3716,1594 3719,1783 3678,1783 3678,1902 3504,1902 3502,1788 3522,1788 3522,1559 3490,1559 3490,1849 3322,1852 3325,1554 3359,1554 3359,1527 3342,1527',
     center: { x: 3618, y: 1551 },
-    description: 'Pusat administrasi Universitas Kuningan. Di sini, mahasiswa dapat mencari informasi akademik dan mengurus dokumen perkuliahan.',
+    description: 'Pusat pimpinan dan layanan administrasi Universitas Kuningan (UNIKU) di Kampus I Cijoho. Gedung ini melayani administrasi akademik, kemahasiswaan, keuangan, kerja sama, serta penelitian dan pengabdian masyarakat.',
     hours: weekday,
-    facilities: ['Ruang rektor', 'Biro administrasi akademik', 'Ruang rapat pimpinan', 'Loket informasi mahasiswa'],
+    facilities: [
+      'Ruang Rektor & Wakil Rektor',
+      'Biro Administrasi Akademik, Kemahasiswaan & Kerja Sama (BAAK)',
+      'Biro Administrasi Umum & Keuangan (BAUK)',
+      'Lembaga Penelitian & Pengabdian kepada Masyarakat (LPPM)',
+      'Ruang Sidang Senat & Layanan Informasi Akademik',
+    ],
   },
   {
     id: 'taman',
@@ -56,9 +63,9 @@ export const buildings: Building[] = [
     category: 'Fasilitas Umum',
     points: '3458,1139 3748,1165 3751,1240 3458,1234',
     center: { x: 3600, y: 1188 },
-    description: 'Di belakang Gedung Rektorat, Taman Literasi menjadi tempat untuk membaca dan berdiskusi di ruang terbuka.',
+    description: 'Ruang terbuka hijau di belakang Gedung Rektorat yang difungsikan sebagai taman baca, area diskusi kelompok, dan kegiatan literasi luar ruang sivitas akademika UNIKU.',
     hours: daily,
-    facilities: ['Area baca luar ruangan', 'Tempat duduk', 'Jalur pejalan kaki'],
+    facilities: ['Area baca & diskusi terbuka', 'Bangku taman & jalur pedestrian teduh', 'Akses jaringan Wi-Fi kampus'],
   },
   {
     id: 'parkiran',
@@ -70,20 +77,26 @@ export const buildings: Building[] = [
       '3049,710 3264,666 3502,710 3502,849 3214,875 3000,881',
     ],
     center: { x: 3420, y: 364 },
-    description: 'Dua area parkir di belakang Taman Literasi terpisah oleh deretan pepohonan. Ikuti petunjuk petugas saat memilih tempat parkir.',
-    hours: 'Mengikuti jam akses kampus',
-    facilities: ['Area parkir utama', 'Area parkir dekat taman', 'Jalur keluar masuk kendaraan'],
+    description: 'Kantong parkir terpadu dua zona di utara Taman Literasi untuk kendaraan roda empat dan sepeda motor dosen, tenaga kependidikan, mahasiswa, serta tamu Kampus I.',
+    hours: 'Senin–Sabtu · 06.00–21.00 WIB',
+    facilities: ['Zona parkir mobil dosen & tamu', 'Zona parkir sepeda motor mahasiswa', 'Jalur sirkulasi keluar-masuk kendaraan'],
   },
   {
     id: 'pascasarjana',
-    name: 'Gedung Pascasarjana',
+    name: 'Sekolah Pascasarjana (SPs)',
     label: 'Pascasarjana',
     category: 'Fakultas',
     points: '2922,1118 3081,1118 3093,2073 2655,2067 2658,1919 2916,1925',
     center: { x: 2997, y: 1745 },
-    description: 'Gedung berbentuk L di samping Perpustakaan Kahari ini menjadi tempat perkuliahan, seminar, dan konsultasi penelitian mahasiswa pascasarjana.',
-    hours: weekday,
-    facilities: ['Ruang perkuliahan', 'Ruang seminar', 'Sekretariat pascasarjana'],
+    description: 'Gedung Sekolah Pascasarjana Universitas Kuningan yang menyelenggarakan pendidikan jenjang Magister (S2) multidisiplin, bimbingan riset, seminar proposal, dan ujian sidang tesis.',
+    hours: 'Senin–Sabtu · 08.00–16.30 WIB',
+    facilities: [
+      'S2 Magister Pendidikan Ekonomi (Terakreditasi Unggul)',
+      'S2 Magister Manajemen (Terakreditasi Baik Sekali)',
+      'S2 Magister Pendidikan Biologi (Terakreditasi Baik Sekali)',
+      'S2 Magister Pendidikan Dasar',
+      'Ruang Sidang Tesis, Seminar & Sekretariat Pascasarjana',
+    ],
   },
   {
     id: 'perpustakaan',
@@ -92,9 +105,14 @@ export const buildings: Building[] = [
     category: 'Fasilitas Umum',
     points: '2710,2162 3055,2160 3061,2293 3142,2308 3139,2389 3064,2403 3061,2502 2707,2502',
     center: { x: 2898, y: 2334 },
-    description: 'Perpustakaan pusat UNIKU menyimpan skripsi, jurnal, dan laporan penelitian di lantai satu. Di lantai dua, pengunjung bisa membaca koleksi sastra atau mengerjakan tugas.',
-    hours: 'Senin–Jumat · 08.00–15.30 WIB',
-    facilities: ['Ruang baca', 'Koleksi skripsi dan jurnal', 'Layanan peminjaman buku', 'Koleksi sastra'],
+    description: 'UPT Perpustakaan Pusat UNIKU berlantai dua yang dinamai untuk menghormati tokoh perintis dan mantan Rektor UNIKU, Drs. H. Kahari Prawirasujasa, M.Pd. Terintegrasi dengan katalog digital SIPUS dan portal lib.uniku.ac.id.',
+    hours: weekday,
+    facilities: [
+      'Layanan sirkulasi & katalog daring OPAC (SIPUS)',
+      'Repositori skripsi, tesis, laporan riset & jurnal ilmiah',
+      'Koleksi buku teks perkuliahan, referensi & sastra',
+      'Ruang baca tenang, meja diskusi & akses e-resources',
+    ],
   },
   {
     id: 'kantin',
@@ -103,9 +121,9 @@ export const buildings: Building[] = [
     category: 'Fasilitas Umum',
     points: '2611,2563 2974,2571 3087,2609 3098,2763 2565,2783',
     center: { x: 2837, y: 2679 },
-    description: 'Bangunan beratap putih di sebelah perpustakaan ini menyediakan tempat makan dan istirahat di sela perkuliahan.',
+    description: 'Sentra kuliner Kampus I Cijoho di samping UPT Perpustakaan yang menyediakan beragam gerai makanan harian, minuman, dan ruang makan komunal bagi sivitas akademika.',
     hours: 'Senin–Sabtu · 07.00–17.00 WIB',
-    facilities: ['Gerai makanan', 'Gerai minuman', 'Area makan bersama'],
+    facilities: ['Gerai makanan harian & kuliner lokal', 'Kedai minuman & kudapan', 'Area makan komunal & wastafel'],
   },
   {
     id: 'atm',
@@ -114,9 +132,9 @@ export const buildings: Building[] = [
     category: 'Fasilitas Umum',
     points: '3127,2763 3148,2714 3243,2705 3267,2682 3319,2682 3313,2763',
     center: { x: 3246, y: 2731 },
-    description: 'ATM berada di antara kantin dan pos satpam, dekat Gedung Yayasan Sang Adipati Kuningan.',
-    hours: 'Mengikuti jam akses kampus',
-    facilities: ['Mesin ATM', 'Area transaksi'],
+    description: 'Gerai Anjungan Tunai Mandiri di dekat gerbang utama Kampus I Jl. Cut Nyak Dhien untuk layanan tarik tunai dan transaksi perbankan mahasiswa maupun masyarakat umum.',
+    hours: 'Setiap hari · 06.00–22.00 WIB',
+    facilities: ['Mesin ATM perbankan', 'Layanan tarik tunai, transfer & pembayaran'],
   },
   {
     id: 'pos-satpam',
@@ -125,13 +143,13 @@ export const buildings: Building[] = [
     category: 'Fasilitas Umum',
     points: '3328,2673 3507,2664 3493,2728 3374,2728 3342,2748 3325,2737',
     center: { x: 3423, y: 2708 },
-    description: 'Pos keamanan di sebelah kanan ATM pada peta. Pengunjung dapat bertanya arah atau meminta bantuan petugas di sini.',
-    hours: 'Sesuai jadwal piket petugas',
-    facilities: ['Meja petugas keamanan', 'Layanan informasi pengunjung'],
+    description: 'Pos satuan pengamanan utama di pintu masuk Kampus I Cijoho yang bertugas mengatur lalu lintas gerbang, menerima tamu, serta menjaga ketertiban kampus sepanjang hari.',
+    hours: 'Setiap hari · 24 jam',
+    facilities: ['Pos penjagaan keamanan 24 jam', 'Layanan informasi arah & penerimaan tamu', 'Pengawasan akses keluar-masuk gerbang utama'],
   },
   {
     id: 'yayasan',
-    name: 'Gedung Yayasan Sang Adipati Kuningan',
+    name: 'Gedung Yayasan Pendidikan Sang Adipati Kuningan',
     label: 'Yayasan Sang Adipati',
     category: 'Administrasi',
     points: '3136,2809 3293,2806 3319,2896 3339,2896 3339,3006 3304,3030 3307,3105 3139,3105',
@@ -139,9 +157,9 @@ export const buildings: Building[] = [
       '3330,2780 3502,2777 3504,2879 3336,2882',
     ],
     center: { x: 3223, y: 2969 },
-    description: 'Kantor Yayasan Sang Adipati Kuningan berada di dekat kantin kampus. Gedung ini digunakan untuk kegiatan pengurus dan layanan administrasi yayasan.',
+    description: 'Kantor pusat Yayasan Pendidikan Sang Adipati Kuningan (YPSAK) selaku badan penyelenggara Universitas Kuningan yang membina tata kelola kelembagaan dan pengembangan infrastruktur kampus.',
     hours: weekday,
-    facilities: ['Kantor pengurus', 'Ruang administrasi yayasan', 'Ruang pertemuan'],
+    facilities: ['Ruang Pembina, Pengurus & Pengawas YPSAK', 'Sekretariat & administrasi yayasan', 'Ruang rapat kelembagaan'],
   },
   {
     id: 'masjid',
@@ -150,20 +168,20 @@ export const buildings: Building[] = [
     category: 'Fasilitas Umum',
     points: '4209,2157 4258,2157 4258,2102 4441,2104 4444,2157 4537,2160 4537,2435 4432,2435 4430,2487 4293,2487 4284,2432 4212,2424',
     center: { x: 4366, y: 2305 },
-    description: 'Tempat ibadah bagi mahasiswa, dosen, dan pengunjung kampus. Selain salat berjemaah, masjid menjadi tempat kajian dan kegiatan kerohanian mahasiswa.',
-    hours: 'Setiap hari · 04.00–20.00 WIB',
-    facilities: ['Ruang salat utama', 'Area salat putri', 'Tempat wudu', 'Rak sepatu dan penitipan barang'],
+    description: "Masjid kampus di jantung Kampus I Cijoho yang menjadi pusat ibadah salat berjemaah, salat Jumat, kajian Islam ilmiah, peringatan hari besar Islam, serta pembinaan LDK Al-Kahfi UNIKU.",
+    hours: 'Setiap hari · 04.00–21.00 WIB',
+    facilities: ['Ruang salat utama & serambi masjid', 'Area salat jemaah putri', 'Tempat wudu pria & wanita', 'Pusat kajian & kegiatan DKM'],
   },
   {
     id: 'student-center',
-    name: 'Gedung Student Center',
+    name: 'Gedung Student Center Iman Hidayat',
     label: 'Student Center',
     category: 'Fasilitas Umum',
     points: '4226,1339 4635,1348 4624,1466 4667,1507 4659,1687 4618,1710 4615,1806 4485,1803 4479,1875 4314,1872 4302,1803 4250,1803 4247,1716 4206,1684 4206,1507 4232,1481',
     center: { x: 4427, y: 1614 },
-    description: 'Aula utama kampus untuk wisuda, seminar, dan pentas seni mahasiswa. Di belakang gedung terdapat lapangan basket dan sekretariat UKM.',
-    hours: 'Sesuai jadwal kegiatan kampus',
-    facilities: ['Aula serbaguna', 'Panggung pertunjukan', 'Area penonton'],
+    description: 'Auditorium utama Universitas Kuningan (SC Iman Hidayat) yang menjadi lokasi prosesi wisuda, sidang terbuka senat, pengenalan kehidupan kampus (PKKMB), seminar nasional, dan pergelaran seni mahasiswa.',
+    hours: 'Senin–Sabtu · 08.00–17.00 WIB (sesuai jadwal acara)',
+    facilities: ['Auditorium serbaguna berkapasitas besar', 'Panggung utama, tata suara & pencahayaan', 'Ruang transit VIP & sekretariat kepanitiaan'],
   },
   {
     id: 'lapangan-ukm',
@@ -172,9 +190,9 @@ export const buildings: Building[] = [
     category: 'Olahraga',
     points: '4241,1156 4569,1156 4574,1342 4238,1336',
     center: { x: 4403, y: 1246 },
-    description: 'Lapangan basket di belakang Student Center berada di tengah bangunan sekretariat UKM. Mahasiswa dapat berlatih bersama di sela kegiatan organisasi.',
+    description: 'Lapangan olahraga terbuka di tengah kompleks Sekretariat UKM belakang Student Center Iman Hidayat yang aktif digunakan untuk latihan UKM Bola Basket, bela diri, dan apel kegiatan kemahasiswaan.',
     hours: daily,
-    facilities: ['Lapangan basket', 'Ring basket', 'Area latihan bersama'],
+    facilities: ['Lapangan bola basket outdoor', 'Ring basket standar', 'Pelataran latihan bersama UKM'],
   },
   {
     id: 'ukm',
@@ -183,9 +201,14 @@ export const buildings: Building[] = [
     category: 'Fasilitas Umum',
     points: '4163,1339 4168,1116 4241,1072 4586,1072 4670,1095 4670,1350 4574,1342 4569,1156 4241,1156 4238,1336',
     center: { x: 4586, y: 1121 },
-    description: 'Sekretariat Unit Kegiatan Mahasiswa (UKM) mengelilingi lapangan di belakang Student Center. Di sini mahasiswa merencanakan kegiatan, rapat, dan latihan organisasi.',
-    hours: 'Sesuai jadwal masing-masing UKM',
-    facilities: ['Ruang sekretariat', 'Ruang rapat', 'Penyimpanan perlengkapan'],
+    description: 'Kompleks sekretariat Unit Kegiatan Mahasiswa (UKM) tingkat universitas yang mengelilingi lapangan belakang Student Center sebagai pusat kaderisasi, rapat organisasi, dan pengembangan minat-bakat.',
+    hours: 'Senin–Sabtu · 08.00–20.00 WIB',
+    facilities: [
+      'UKM Olahraga & Bela Diri (Bola Basket, BKC, Hikmatul Iman)',
+      'UKM Seni & Budaya (Paduan Suara Mahasiswa, Dapur Sastra)',
+      'Menwa Mahawarman, Pramuka, Mapala, KSR PMI & Korps Protokoler (KPM)',
+      'LDK Al-Kahfi, KOPMA, ForSESy & Pers Mahasiswa',
+    ],
   },
   {
     id: 'digicorner',
@@ -194,20 +217,25 @@ export const buildings: Building[] = [
     category: 'Fasilitas Umum',
     points: '4058,704 4113,695 4253,718 4250,826 4067,828',
     center: { x: 4154, y: 773 },
-    description: 'Bangunan beratap putih di dekat Fakultas Kehutanan ini menjadi tempat mahasiswa mengakses sumber belajar digital dan mengerjakan tugas bersama.',
+    description: 'Digicorner Galeri Wirausaha Mahasiswa yang dikelola Kantor Pusat Pengembangan Kewirausahaan (KP2K) UNIKU sebagai ruang inkubasi bisnis, kolaborasi kreatif, dan galeri produk wirausaha mahasiswa.',
     hours: weekday,
-    facilities: ['Area belajar', 'Akses internet', 'Meja diskusi'],
+    facilities: ['Galeri produk wirausaha mahasiswa (KP2K)', 'Ruang inkubasi bisnis & diskusi kreatif', 'Akses internet & pojok literasi digital'],
   },
   {
     id: 'kehutanan',
-    name: 'Fakultas Kehutanan',
+    name: 'Fakultas Kehutanan dan Lingkungan (FHUT)',
     label: 'Kehutanan',
     category: 'Fakultas',
     points: '4145,164 4308,170 4577,205 4574,304 4279,298 4273,599 4142,585 4148,443 4096,437 4096,350 4151,333',
     center: { x: 4215, y: 391 },
-    description: 'Gedung Fakultas Kehutanan berada di belakang Digicorner. Kegiatan perkuliahan di sini membahas pengelolaan hutan, silvikultur, dan konservasi alam.',
+    description: 'Gedung Fakultas Kehutanan dan Lingkungan UNIKU yang menyelenggarakan pendidikan serta riset pengelolaan ekosistem hutan lestari, silvikultur, konservasi alam, dan ilmu lingkungan hidup.',
     hours: weekday,
-    facilities: ['Ruang kuliah', 'Laboratorium silvikultur', 'Sekretariat fakultas'],
+    facilities: [
+      'S1 Kehutanan (Terakreditasi Baik Sekali)',
+      'S1 Ilmu Lingkungan',
+      'Laboratorium Silvikultur & Laboratorium Lingkungan Hidup',
+      'Studio Analisis Data dan Informasi Spasial (GIS)',
+    ],
   },
   {
     id: 'feb',
@@ -220,9 +248,14 @@ export const buildings: Building[] = [
       '5384,1423 5648,1411 5650,1893 5389,1902',
     ],
     center: { x: 5253, y: 1194 },
-    description: 'Kompleks FEB terdiri dari dua gedung di atas lapangan olahraga pada peta dan satu gedung di sisi kanannya. Mahasiswa mempelajari manajemen, akuntansi, dan bisnis digital.',
+    description: 'Kompleks tiga gedung perkuliahan Fakultas Ekonomi dan Bisnis UNIKU yang mengembangkan keilmuan manajemen bisnis, akuntansi keuangan, kewirausahaan, pasar modal, dan ekonomi digital.',
     hours: weekday,
-    facilities: ['Lab komputer manajemen', 'Lab komputer akuntansi', 'Lab multimedia bisnis digital', 'Ruang kuliah'],
+    facilities: [
+      'S1 Manajemen & S1 Akuntansi',
+      'S1 Bisnis Digital',
+      'Lab Komputer Manajemen & Lab Komputer Akuntansi',
+      'Lab Multimedia Bisnis Digital & Galeri Investasi',
+    ],
   },
   {
     id: 'hukum',
@@ -231,9 +264,14 @@ export const buildings: Building[] = [
     category: 'Fakultas',
     points: '4830,1406 5065,1414 5065,1887 4792,1893 4795,1582 4827,1568',
     center: { x: 4946, y: 1655 },
-    description: 'Gedung Fakultas Hukum (FH) berada di sisi kiri lapangan olahraga pada peta. Kegiatan perkuliahan meliputi kajian hukum, diskusi perkara, dan simulasi persidangan.',
+    description: 'Gedung Fakultas Hukum (FH) Universitas Kuningan yang menyelenggarakan pendidikan hukum jenjang sarjana serta kemahiran praktik peradilan, penyusunan kontrak, dan konsultasi bantuan hukum.',
     hours: weekday,
-    facilities: ['Ruang kuliah', 'Ruang praktik peradilan', 'Sekretariat fakultas'],
+    facilities: [
+      'S1 Ilmu Hukum (Terakreditasi Baik Sekali) & S2 Magister Hukum',
+      'Laboratorium Hukum & Ruang Praktik Peradilan Semu (Moot Court)',
+      'Klinik & Biro Konsultasi Bantuan Hukum',
+      'Ruang Kuliah & Sekretariat Fakultas Hukum',
+    ],
   },
   {
     id: 'lapangan',
@@ -242,9 +280,9 @@ export const buildings: Building[] = [
     category: 'Olahraga',
     points: '5068,1417 5381,1423 5389,1870 5070,1878',
     center: { x: 5227, y: 1655 },
-    description: 'Terletak di antara Fakultas Hukum dan FEB, area terbuka ini digunakan untuk latihan tim, pertandingan antarfakultas, dan kegiatan komunitas.',
+    description: 'Gelanggang olahraga terbuka dengan dua lapangan berdampingan di antara Fakultas Hukum dan kompleks FEB yang digunakan untuk pertandingan antarfakultas, latihan bola basket/voli, dan ruang komunal mahasiswa.',
     hours: daily,
-    facilities: ['Lapangan basket', 'Lapangan serbaguna', 'Area berkumpul mahasiswa'],
+    facilities: ['Dua lapangan olahraga multifungsi (basket & voli)', 'Area berkumpul mahasiswa di tepi lapangan', 'Arena turnamen olahraga antarfakultas'],
   },
   {
     id: 'fkip',
@@ -253,9 +291,14 @@ export const buildings: Building[] = [
     category: 'Fakultas',
     points: '4830,2055 5073,2055 5073,2351 5233,2351 5227,2058 5572,2061 5563,2661 4798,2653 4798,2345 4748,2336 4748,2203 4824,2200',
     center: { x: 5184, y: 2418 },
-    description: 'Gedung besar di bawah lapangan olahraga pada peta ini menjadi pusat kegiatan FKIP. Mahasiswa calon guru mempelajari metode pembelajaran dan berlatih mengajar.',
+    description: 'Pusat pendidikan calon guru dan tenaga kependidikan Universitas Kuningan di zona timur Kampus I yang menaungi enam program studi sarjana kependidikan serta Program Pendidikan Profesi Guru (PPG).',
     hours: weekday,
-    facilities: ['Ruang kuliah', 'Laboratorium microteaching', 'Ruang dosen', 'Sekretariat fakultas'],
+    facilities: [
+      'S1 Pend. Bahasa & Sastra Indonesia, Pend. Bahasa Inggris & Pend. Ekonomi',
+      'S1 Pend. Biologi, Pend. Matematika & Pend. Guru Sekolah Dasar (PGSD)',
+      'Program Pendidikan Profesi Guru (PPG)',
+      'Laboratorium Microteaching, Laboratorium Bahasa & Biologi',
+    ],
   },
 ]
 
@@ -289,15 +332,27 @@ const labBanks = [
   ],
 ]
 const labRooms = [
-  ['fotografi', 'Fotografi', 567, 510, 'Teknik pengambilan gambar dan pencahayaan'],
-  ['gambar', 'Gambar', 626, 530, 'Latihan menggambar dan komposisi visual'],
-  ['rpl', 'RPL', 686, 549, 'Rekayasa Perangkat Lunak (RPL)'],
-  ['multimedia', 'Multimedia', 928, 628, 'Pengolahan audio, gambar, dan video'],
-  ['aplikasi', 'Aplikasi', 988, 647, 'Praktikum penggunaan aplikasi'],
-  ['pemrograman', 'Pemrograman', 1048, 667, 'Penulisan dan pengujian program'],
+  ['fotografi', 'Fotografi', 567, 510,
+    'Studio & laboratorium praktikum fotografi Prodi DKV FKOM untuk latihan teknik pencahayaan, komposisi, dan pemotretan studio.',
+    ['Studio fotografi & pencahayaan', 'Praktikum pemotretan & produksi visual DKV']],
+  ['gambar', 'Gambar', 626, 530,
+    'Laboratorium gambar Prodi DKV FKOM untuk praktikum sketsa, ilustrasi, tipografi, dan perancangan komposisi visual.',
+    ['Meja gambar & ruang studio ilustrasi', 'Praktikum sketsa & desain komunikasi visual']],
+  ['rpl', 'RPL', 686, 549,
+    'Laboratorium Rekayasa Perangkat Lunak FKOM untuk praktikum analisis sistem, pemodelan perangkat lunak, basis data, dan pengembangan aplikasi.',
+    ['Komputer praktikum rekayasa perangkat lunak', 'Pengembangan sistem informasi & basis data']],
+  ['multimedia', 'Multimedia', 928, 628,
+    'Laboratorium multimedia FKOM untuk praktikum pengolahan grafis, animasi, audio-video, dan desain antarmuka interaktif.',
+    ['Workstation grafis & penyuntingan audio-video', 'Praktikum animasi & media interaktif']],
+  ['aplikasi', 'Aplikasi', 988, 647,
+    'Laboratorium aplikasi komputer FKOM untuk praktikum perangkat lunak perkantoran, sistem informasi bisnis, dan komputasi terapan.',
+    ['Komputer praktikum aplikasi terapan', 'Praktikum sistem informasi & komputasi']],
+  ['pemrograman', 'Pemrograman', 1048, 667,
+    'Laboratorium pemrograman FKOM untuk praktikum algoritma, struktur data, pemrograman web, mobile, dan pengujian perangkat lunak.',
+    ['Komputer praktikum pemrograman', 'Pengembangan web, mobile & kecerdasan buatan']],
 ] as const
 
-export const laboratories: Building[] = labRooms.map(([key, label, x, y, activity], i) => {
+export const laboratories: Building[] = labRooms.map(([key, label, x, y, desc, facilities], i) => {
   const bank = labBanks[Math.floor(i / 3)]
   const [left, bottomLeft] = bank[i % 3]
   const [right, bottomRight] = bank[i % 3 + 1]
@@ -310,8 +365,8 @@ export const laboratories: Building[] = labRooms.map(([key, label, x, y, activit
   return {
     id: 'lab-' + key, campus: 2, floor: 1, name: 'Lab ' + label, label,
     category: 'Laboratorium', points: trace(boundary.join(' ')), center: onPlan(x, y),
-    description: `Pada tampilan awal peta dari arah Jalan Pramuka, Lab ${label} berada di deretan ${i < 3 ? 'kanan' : 'kiri'} area terbuka beratap di depan Ruang ASLAB, urutan ke-${3 - i % 3} dari kiri dalam deretan tersebut.`,
-    hours: 'Belum dikonfirmasi', facilities: [activity],
+    description: `${desc} Terletak di Lantai 1 deretan ${i < 3 ? 'kanan' : 'kiri'} dari arah Jalan Pramuka.`,
+    hours: fkomHours, facilities: [...facilities],
   }
 })
 export const assistantRoom: Building = {
@@ -319,8 +374,8 @@ export const assistantRoom: Building = {
   category: 'Laboratorium',
   points: trace('727,470 748,416 882,458 890,526 798,565 750,548'),
   center: onPlan(808, 484),
-  description: 'Ruang Asisten Laboratorium FKOM menghadap area terbuka beratap di antara dua deret laboratorium, di sisi depan Kampus 2.',
-  hours: 'Belum dikonfirmasi', facilities: ['Ruang asisten laboratorium'],
+  description: 'Ruang kerja dan koordinasi Asisten Laboratorium FKOM UNIKU di Lantai 1 sisi depan, menghadap selasar di antara dua deret laboratorium komputasi.',
+  hours: fkomHours, facilities: ['Koordinasi jadwal & layanan praktikum', 'Pemeliharaan perangkat laboratorium komputer', 'Bimbingan praktikum mahasiswa'],
 }
 
 // Split the surveyed rear roof at shared front/back eaves. Keep its original
@@ -345,8 +400,8 @@ function classroomRow(floor: 1 | 'G'): Classroom[] {
       id: 'kelas-' + letter.toLowerCase(), campus: 2, floor, classroomBay,
       name: 'Ruang Kelas ' + letter, label: 'Kelas ' + letter, category: 'Ruang Kelas',
       points: trace(points), center: onPlan(x, y),
-      description: `Ruang Kelas ${letter} berada di ${upstairs ? 'Lantai 1' : 'Ground'} gedung belakang FKOM, tepat ${position}. Gedung ini menghadap lapangan di seberang laboratorium.`,
-      hours: 'Mengikuti jadwal perkuliahan', facilities: ['Ruang perkuliahan'],
+      description: `Ruang Kelas ${letter} berada di ${upstairs ? 'Lantai 1' : 'Ground'} gedung belakang FKOM UNIKU, tepat ${position}, menghadap lapangan tengah kampus.`,
+      hours: lectureHours, facilities: ['Ruang perkuliahan reguler FKOM', 'Proyektor, layar & papan tulis', 'Pendingin ruangan & akses Wi-Fi kampus'],
     }
   })
 }
@@ -355,6 +410,24 @@ export const classrooms = [...classroomRow(1), ...classroomRow('G').reverse()]
 
 // The two secretariats together span exactly the width of the small
 // building opposite them. Each pair of rooms shares one vertical bay.
+const secretariatInfo: Record<string, [string, string[]]> = {
+  'HIMA DKV': [
+    'Sekretariat Himpunan Mahasiswa Desain Komunikasi Visual (HIMA DKV) FKOM UNIKU sebagai pusat kegiatan pameran karya, lokakarya desain, dan organisasi mahasiswa DKV.',
+    ['Sekretariat HIMA DKV FKOM UNIKU', 'Ruang rapat & koordinasi pameran karya visual'],
+  ],
+  'HIMA SI': [
+    'Sekretariat Himpunan Mahasiswa Sistem Informasi (HIMA SI) FKOM UNIKU untuk kegiatan keilmuan sistem informasi, seminar, dan kaderisasi mahasiswa.',
+    ['Sekretariat HIMA SI FKOM UNIKU', 'Ruang rapat & pusat kegiatan mahasiswa Sistem Informasi'],
+  ],
+  PBK: [
+    'Sekretariat Paguyuban Barudak Komputer (PBK) FKOM UNIKU, organisasi kemahasiswaan yang aktif dalam pengembangan keterampilan komputer, pengabdian masyarakat, dan kunjungan industri.',
+    ['Sekretariat UKM Paguyuban Barudak Komputer (PBK)', 'Ruang diskusi teknologi, pelatihan & pengabdian masyarakat'],
+  ],
+  'HIMA TI': [
+    'Sekretariat Himpunan Mahasiswa Teknik Informatika (HIMA TI) FKOM UNIKU untuk koordinasi kegiatan akademik, kompetisi pemrograman, dan organisasi mahasiswa Teknik Informatika.',
+    ['Sekretariat HIMA TI FKOM UNIKU', 'Ruang rapat & kegiatan mahasiswa Teknik Informatika'],
+  ],
+}
 const secretariatBays = [
   ['HIMA DKV', 'HIMA SI', '438,768 481,780 432,910 396,899', 437, 839],
   ['PBK', 'HIMA TI', '481,780 524,793 468,922 432,910', 476, 851],
@@ -363,12 +436,13 @@ export const secretariats = secretariatBays.flatMap(([upper, ground, points, x, 
   ([1, 'G'] as const).map(floor => {
     const label = floor === 1 ? upper : ground
     const relation = floor === 1 ? `di atas Sekretariat ${ground}` : `di bawah Sekretariat ${upper}`
+    const [detail, facilities] = secretariatInfo[label]
     return {
       id: 'sekre-' + label.toLowerCase().replace(' ', '-'), campus: 2, floor, bay,
       category: 'Fasilitas Umum', name: 'Sekretariat ' + label, label,
       points: trace(points), center: onPlan(x, y),
-      description: `Sekretariat ${label} berada di ujung kanan gedung belakang FKOM, ${relation}. Deretan sekretariat ini bersebelahan dengan Kelas ${floor === 1 ? 'F' : 'G'}.`,
-      hours: 'Belum dikonfirmasi', facilities: ['Ruang kegiatan organisasi mahasiswa'],
+      description: `${detail} Berada di ujung kanan gedung belakang FKOM, ${relation}, bersebelahan dengan Kelas ${floor === 1 ? 'F' : 'G'}.`,
+      hours: 'Senin–Sabtu · 08.00–17.00 WIB', facilities,
     } satisfies Building & { bay: number }
   })
 )
@@ -376,17 +450,20 @@ export const secretariats = secretariatBays.flatMap(([upper, ground, points, x, 
 // From the library towards the rear classrooms. The hall is the longest.
 const facilityBays = [
   ['aula', 'Aula', '1094,624 1159,657 1214,676 1155,840 1028,801 1046,744', 1110, 745,
-    'Aula berada di sebelah perpustakaan dan menempati bagian terpanjang sayap kiri FKOM.', 'Ruang pertemuan dan kegiatan mahasiswa'],
+    'Aula serbaguna di sayap kiri Ground FKOM sebelah perpustakaan yang digunakan untuk kuliah umum, seminar, pameran inovasi (FKOM Tech Expo), dan kegiatan kemahasiswaan.',
+    fkomHours, ['Ruang seminar & kuliah umum', 'Pameran inovasi mahasiswa & acara fakultas', 'Tata suara & proyektor presentasi']],
   ['wc', 'WC', '1028,801 1155,840 1137,891 1014,847 1022,820', 1083, 845,
-    'WC berada di antara aula dan musala di sayap kiri FKOM.', 'Toilet'],
+    'Fasilitas toilet umum di sayap kiri Ground FKOM yang berada di antara Aula dan Mushola.',
+    'Senin–Sabtu · 06.30–18.00 WIB', ['Toilet pria & wanita', 'Wastafel & area sanitasi']],
   ['mushola', 'Mushola', '1014,847 1137,891 1107,974 986,934 997,899', 1058, 921,
-    'Musala berada setelah WC dari arah perpustakaan, dekat gedung kelas di belakang FKOM.', 'Ruang salat'],
+    'Musala Kampus II FKOM di sayap kiri Ground dekat deretan kelas belakang untuk ibadah salat harian mahasiswa, dosen, dan staf.',
+    'Setiap hari · 05.00–20.00 WIB', ['Ruang salat berjemaah', 'Tempat wudu & perlengkapan salat']],
 ] as const
-export const rightFacilities: Building[] = facilityBays.map(([key, label, points, x, y, description, facility]) => ({
+export const rightFacilities: Building[] = facilityBays.map(([key, label, points, x, y, description, hours, facilities]) => ({
   id: key + '-fkom', campus: 2, floor: 'G', singleStorey: true,
   category: 'Fasilitas Umum', name: label + ' FKOM', label,
   points: trace(points), center: onPlan(x, y), description,
-  hours: 'Belum dikonfirmasi', facilities: [facility],
+  hours, facilities: [...facilities],
 }))
 
 // Single-storey block between the court and the hall. The outer corners
@@ -397,24 +474,24 @@ export const courtRooms: Building[] = [
     name: 'Lab Teknik Sipil', label: 'Lab Teknik Sipil', category: 'Laboratorium',
     points: trace('936,711 985,726 1046,744 1028,801 1022,820 909,785'),
     center: onPlan(978, 768),
-    description: 'Laboratorium Teknik Sipil berada di Ground, di ujung gedung samping lapangan yang paling dekat dengan deretan ruang administrasi.',
-    hours: 'Mengikuti jadwal praktikum', facilities: ['Ruang praktikum Teknik Sipil'],
+    description: 'Laboratorium Program Studi S1 Teknik Sipil FKOM UNIKU di Ground sisi kiri lapangan untuk praktikum ilmu ukur tanah, mekanika bahan, dan pengujian material konstruksi.',
+    hours: fkomHours, facilities: ['Perangkat praktikum & pengujian material Teknik Sipil', 'Ruang praktik struktur & ukur tanah'],
   },
   {
     id: 'kelas-m', campus: 2, floor: 'G', singleStorey: true,
     name: 'Ruang Kelas M', label: 'Kelas M', category: 'Ruang Kelas',
     points: trace('909,785 1022,820 1014,847 997,899 882,858'),
     center: onPlan(952, 843),
-    description: 'Kelas M berada di Ground, di antara Lab Teknik Sipil dan pantry di sisi kiri lapangan FKOM.',
-    hours: 'Mengikuti jadwal perkuliahan', facilities: ['Ruang perkuliahan'],
+    description: 'Ruang perkuliahan di Ground FKOM yang berada di antara Lab Teknik Sipil dan Pantry di sisi kiri lapangan tengah.',
+    hours: lectureHours, facilities: ['Ruang perkuliahan reguler FKOM', 'Proyektor, layar & papan tulis'],
   },
   {
     id: 'pantry-fkom', campus: 2, floor: 'G', singleStorey: true,
     name: 'Pantry FKOM', label: 'Pantry', category: 'Fasilitas Umum',
     points: trace('882,858 997,899 986,934 913,910 869,895'),
     center: onPlan(931, 898),
-    description: 'Pantry berada di ujung gedung samping lapangan, di antara Kelas M dan deretan kelas belakang.',
-    hours: 'Belum dikonfirmasi', facilities: ['Area persiapan makanan dan minuman'],
+    description: 'Area pantry internal FKOM di sisi kiri lapangan, di antara Kelas M dan deretan kelas belakang, untuk penyiapan konsumsi dosen, staf, dan kegiatan rapat fakultas.',
+    hours: fkomHours, facilities: ['Area penyiapan minuman & konsumsi', 'Dukungan logistik rapat & kegiatan fakultas'],
   },
 ]
 
@@ -431,8 +508,8 @@ export const sideClassrooms: Building[] = sideBays.map(([letter, points, x, y]) 
   id: 'kelas-' + letter.toLowerCase(), campus: 2, floor: 1,
   name: 'Ruang Kelas ' + letter, label: 'Kelas ' + letter, category: 'Ruang Kelas',
   points: trace(points), center: onPlan(x, y),
-  description: `Kelas ${letter} berada di Lantai 1 sayap kanan FKOM, di atas area parkir terbuka. Urutan kelas dimulai dari O di ujung dekat Kelas G hingga S di ujung dekat kantin.`,
-  hours: 'Mengikuti jadwal perkuliahan', facilities: ['Ruang perkuliahan'],
+  description: `Ruang Kelas ${letter} berada di Lantai 1 sayap kanan FKOM UNIKU di atas area parkir terbuka, berurutan dari Kelas O dekat deretan belakang hingga Kelas S dekat kantin.`,
+  hours: lectureHours, facilities: ['Ruang perkuliahan reguler FKOM', 'Proyektor, layar & papan tulis', 'Pendingin ruangan & akses Wi-Fi kampus'],
 }))
 
 const parking: Building = {
@@ -440,26 +517,38 @@ const parking: Building = {
   name: 'Parkiran FKOM', label: 'Parkir',
   points: trace('433,384 476,441 556,424 516,481 499,578 438,768 396,899 335,880 226,846 274,720'),
   center: onPlan(406, 635),
-  description: 'Di bawah Kelas O–S, area parkir terbuka di Ground menyatu dengan parkiran Basement.',
-  hours: 'Belum dikonfirmasi', facilities: ['Area parkir bawah gedung', 'Akses ke Basement'],
+  description: 'Area parkir teduh di bawah deretan Kelas O–S sayap kanan Kampus II FKOM yang terhubung langsung antara lantai Ground dan Basement.',
+  hours: 'Senin–Sabtu · 06.30–21.00 WIB', facilities: ['Area parkir sepeda motor & mobil bawah gedung', 'Jalur akses terhubung Ground dan Basement'],
 }
 
 // Ground offices follow the same six bays as the laboratories above.
 const officeBays = [
-  ['dosen', 'Dosen', 'Dosen', 'Ruang kerja dosen'],
-  ['prodi-si', 'Prodi Sistem Informasi', 'Prodi SI', 'Layanan Program Studi Sistem Informasi'],
-  ['prodi-ti', 'Prodi Teknik Informatika', 'Prodi TI', 'Layanan Program Studi Teknik Informatika'],
-  ['tu', 'Tata Usaha', 'TU', 'Layanan administrasi fakultas'],
-  ['wadek', 'Wakil Dekan', 'Wadek', 'Ruang kerja wakil dekan'],
-  ['dekan', 'Dekan', 'Dekan', 'Ruang kerja dekan'],
+  ['dosen', 'Dosen', 'Dosen',
+    'Ruang kerja bersama dan konsultasi akademik dosen Fakultas Ilmu Komputer Universitas Kuningan.',
+    ['Ruang kerja dosen FKOM', 'Area bimbingan skripsi & konsultasi perwalian']],
+  ['prodi-si', 'Prodi Sistem Informasi', 'Prodi SI',
+    'Kantor Program Studi S1 Sistem Informasi (S.Kom.) FKOM UNIKU untuk layanan kurikulum, perwalian, dan administrasi mahasiswa.',
+    ['Layanan Program Studi S1 Sistem Informasi', 'Konsultasi akademik, KRS & tugas akhir']],
+  ['prodi-ti', 'Prodi Teknik Informatika', 'Prodi TI',
+    'Kantor Program Studi S1 Teknik Informatika (S.Kom.) dan D3 Manajemen Informatika FKOM UNIKU untuk layanan akademik dan bimbingan studi.',
+    ['Layanan Program Studi S1 Teknik Informatika', 'Koordinasi D3 Manajemen Informatika & tugas akhir']],
+  ['tu', 'Tata Usaha', 'TU',
+    'Bagian Tata Usaha FKOM UNIKU yang melayani surat-menyurat akademik, legalisasi dokumen, jadwal perkuliahan, dan administrasi umum fakultas.',
+    ['Layanan surat keterangan & administrasi mahasiswa', 'Pengelolaan jadwal kuliah & arsip akademik']],
+  ['wadek', 'Wakil Dekan', 'Wadek',
+    'Ruang kerja Wakil Dekan FKOM UNIKU bidang akademik, administrasi umum, keuangan, dan kemahasiswaan.',
+    ['Ruang kerja Wakil Dekan I & II FKOM', 'Layanan koordinasi akademik & kemahasiswaan']],
+  ['dekan', 'Dekan', 'Dekan',
+    'Ruang kerja Dekan Fakultas Ilmu Komputer Universitas Kuningan untuk pimpinan fakultas, rapat koordinasi, dan penerimaan tamu resmi.',
+    ['Ruang kerja Dekan FKOM UNIKU', 'Ruang rapat pimpinan & kerja sama fakultas']],
 ] as const
-export const offices: Building[] = officeBays.map(([key, title, label, service], index) => {
+export const offices: Building[] = officeBays.map(([key, title, label, desc, facilities], index) => {
   const lab = laboratories[index]
   return {
     id: 'kantor-' + key, campus: 2, floor: 'G', category: 'Administrasi',
     name: 'Ruang ' + title, label, points: lab.points, center: lab.center,
-    description: `Ruang ${title} berada di Ground FKOM, di bawah ${lab.name}.`,
-    hours: 'Belum dikonfirmasi', facilities: [service],
+    description: `${desc} Berada di Ground FKOM tepat di bawah ${lab.name}.`,
+    hours: fkomHours, facilities: [...facilities],
   }
 })
 
@@ -470,16 +559,16 @@ export const leftCourtRooms: Building[] = [
     name: 'Ruang Prodi DKV', label: 'Prodi DKV', category: 'Administrasi',
     points: trace('499,578 560,596 587,605 556,699 469,673'),
     center: onPlan(528, 639),
-    description: 'Ruang Program Studi Desain Komunikasi Visual (DKV) berada di Ground FKOM, di ujung gedung sisi kanan lapangan yang berbatasan dengan deretan ruang dosen.',
-    hours: 'Belum dikonfirmasi', facilities: ['Layanan Program Studi Desain Komunikasi Visual'],
+    description: 'Kantor Program Studi S1 Desain Komunikasi Visual (S.Ds.) FKOM UNIKU di Ground sisi kanan lapangan, berbatasan dengan deretan Ruang Dosen.',
+    hours: fkomHours, facilities: ['Layanan Program Studi S1 Desain Komunikasi Visual (DKV)', 'Konsultasi kurikulum, studio & tugas akhir karya visual'],
   },
   {
     id: 'kantor-prodi-teknik-sipil', campus: 2, floor: 'G', singleStorey: true,
     name: 'Ruang Prodi Teknik Sipil', label: 'Prodi Teknik Sipil', category: 'Administrasi',
     points: trace('469,673 556,699 524,793 438,768'),
     center: onPlan(497, 733),
-    description: 'Ruang Program Studi Teknik Sipil berada di Ground FKOM, di antara Ruang Prodi DKV dan deretan sekretariat himpunan di sisi kanan lapangan.',
-    hours: 'Belum dikonfirmasi', facilities: ['Layanan Program Studi Teknik Sipil'],
+    description: 'Kantor Program Studi S1 Teknik Sipil (S.T.) FKOM UNIKU di Ground sisi kanan lapangan, di antara Ruang Prodi DKV dan deretan sekretariat himpunan.',
+    hours: fkomHours, facilities: ['Layanan Program Studi S1 Teknik Sipil', 'Konsultasi akademik, praktikum & tugas akhir teknik sipil'],
   },
 ]
 
@@ -498,9 +587,15 @@ export const pramuka: Building[] = [
     category: 'Fakultas',
     points: trace('727,470 750,548 798,565 890,526 864,689 681,633'),
     center: onPlan(800, 610),
-    description: 'Kampus 2 Universitas Kuningan berada di Jl. Pramuka No. 67, Purwawinangun. Gedung FKOM mengelilingi lapangan tengah, dengan pintu masuk menghadap Jalan Pramuka.',
-    hours: 'Layanan admisi · Senin–Sabtu · 08.00–16.00 WIB',
-    facilities: ['Kelas A–F dan O–S di Lantai 1', 'Kelas G–M dan administrasi di Ground', 'Parkiran terbuka di bawah sayap kanan', ...laboratories.map(room => room.name), assistantRoom.name],
+    description: 'Kampus II Universitas Kuningan di Jl. Pramuka No. 67, Purwawinangun yang menaungi Fakultas Ilmu Komputer (FKOM). Gedung mengelilingi lapangan tengah dengan gerbang utama menghadap Jalan Pramuka.',
+    hours: fkomHours,
+    facilities: [
+      'S1 Teknik Informatika, S1 Sistem Informasi & D3 Manajemen Informatika',
+      'S1 Desain Komunikasi Visual (DKV) & S1 Teknik Sipil',
+      '6 Laboratorium Komputasi, Lab Teknik Sipil & Ruang ASLAB',
+      'Ruang Kelas A–F & O–S (Lantai 1), Kelas G–M & Kantor Prodi (Ground)',
+      'Perpustakaan, Aula, Mushola, Kantin & Parkiran Ground–Basement',
+    ],
   },
   ...laboratories,
   assistantRoom,
@@ -521,9 +616,9 @@ export const pramuka: Building[] = [
     category: 'Fasilitas Umum',
     points: trace('499,233 615,267 592,327 474,291'),
     center: onPlan(545, 280),
-    description: 'Sekretariat UKM Timbal berada di sisi gedung FKOM yang paling dekat dengan Jalan Pramuka, di sebelah ruang BEM.',
-    hours: 'Belum dikonfirmasi',
-    facilities: ['Ruang sekretariat UKM Timbal'],
+    description: 'Sekretariat Mapala Timbal (Mahasiswa Pecinta Alam Tim Barudak Leuweung) FKOM UNIKU di sisi depan kanan dekat Jalan Pramuka, bergerak di bidang kepecintaalaman, konservasi lingkungan, dan mitigasi bencana.',
+    hours: 'Senin–Sabtu · 08.00–17.00 WIB',
+    facilities: ['Sekretariat Mapala Timbal FKOM UNIKU', 'Penyimpanan perlengkapan ekspedisi & kegiatan konservasi'],
   },
   {
     id: 'bem-fkom', campus: 2, floor: 'G', singleStorey: true, roofSection: 0,
@@ -532,9 +627,9 @@ export const pramuka: Building[] = [
     category: 'Fasilitas Umum',
     points: trace('474,291 592,327 570,386 449,347'),
     center: studentRoofCenter,
-    description: 'Sekretariat Badan Eksekutif Mahasiswa FKOM berada di antara kantin dan ruang UKM Timbal.',
-    hours: 'Belum dikonfirmasi',
-    facilities: ['Ruang sekretariat BEM'],
+    description: 'Sekretariat Badan Eksekutif Mahasiswa (BEM) Fakultas Ilmu Komputer Universitas Kuningan, berada di antara Kantin FKOM dan Sekretariat Mapala Timbal.',
+    hours: 'Senin–Sabtu · 08.00–17.00 WIB',
+    facilities: ['Sekretariat BEM FKOM UNIKU', 'Ruang rapat & koordinasi kegiatan kemahasiswaan fakultas'],
   },
   {
     id: 'kantin-fkom', campus: 2, floor: 'G', singleStorey: true, roofSection: 1,
@@ -543,9 +638,9 @@ export const pramuka: Building[] = [
     category: 'Fasilitas Umum',
     points: trace('449,347 570,386 556,424 476,441 433,384'),
     center: onPlan(499, 395),
-    description: 'Kantin FKOM berada di sisi gedung yang menghadap ke dalam kampus, bersebelahan dengan ruang BEM.',
-    hours: 'Belum dikonfirmasi',
-    facilities: ['Area makan dan minum'],
+    description: 'Kantin Kampus II FKOM di sisi kanan dekat akses parkiran dan ruang BEM yang menyediakan makanan, minuman, dan ruang istirahat di sela jadwal kuliah maupun praktikum.',
+    hours: 'Senin–Sabtu · 07.00–17.00 WIB',
+    facilities: ['Gerai makanan & minuman', 'Area makan & istirahat mahasiswa'],
   },
   {
     id: 'perpustakaan-fkom', campus: 2, floor: 'G', singleStorey: true,
@@ -554,9 +649,9 @@ export const pramuka: Building[] = [
     category: 'Fasilitas Umum',
     points: trace('1168,438 1284,477 1214,676 1159,657 1094,624'),
     center: onPlan(1190, 551),
-    description: 'Perpustakaan FKOM berada di gedung depan sebelah kiri pada peta, dekat pintu masuk Kampus 2 di Jalan Pramuka.',
-    hours: 'Belum dikonfirmasi',
-    facilities: ['Ruang baca', 'Koleksi buku dan referensi'],
+    description: 'Perpustakaan dan ruang baca Fakultas Ilmu Komputer di gedung depan sebelah kiri dekat gerbang Jalan Pramuka, menyimpan referensi bidang informatika, sistem informasi, DKV, teknik sipil, serta arsip skripsi.',
+    hours: fkomHours,
+    facilities: ['Koleksi buku teks informatika, DKV & teknik sipil', 'Arsip skripsi & laporan kerja praktik', 'Ruang baca tenang & meja diskusi'],
   },
   {
     id: 'lapangan-fkom', campus: 2,
@@ -565,9 +660,9 @@ export const pramuka: Building[] = [
     category: 'Olahraga',
     points: trace('627,623 927,718 875,847 584,751'),
     center: onPlan(755, 734),
-    description: 'Lapangan terbuka di tengah kompleks Fakultas Ilmu Komputer, di antara dua sayap gedung Kampus 2.',
+    description: 'Lapangan olahraga terbuka di tengah kompleks Kampus II FKOM UNIKU yang digunakan untuk pertandingan futsal, senam, bazar, dan berbagai agenda kemahasiswaan.',
     hours: daily,
-    facilities: ['Lapangan olahraga', 'Area kegiatan mahasiswa'],
+    facilities: ['Lapangan futsal & olahraga serbaguna', 'Pelataran kegiatan & bazar mahasiswa FKOM'],
   },
 ]
 

@@ -181,7 +181,7 @@ const fkomStaticNpcs = [
   [148, 86, '#f59e0b'], [162, 92, '#3b82f6'], [228, 84, '#10b981'], [242, 88, '#ec4899'],
   [534, 86, '#2563eb'], [548, 90, '#f97316'], [632, 84, '#8b5cf6'], [646, 90, '#14b8a6'],
   // Entrance walkway greeting pair
-  [376, 36, '#ef4444'], [390, 40, '#0ea5e9'],
+  [376, 17, '#ef4444'], [389, 21, '#0ea5e9'],
   // Courtyard sideline spectators watching the futsal game (y = 338..350)
   [268, 344, '#6366f1'], [282, 345, '#f59e0b'],
   [446, 344, '#ec4899'], [460, 345, '#14b8a6'], [504, 344, '#3b82f6'],
@@ -191,11 +191,11 @@ const fkomStaticNpcs = [
 
 const fkomLocalWalkers = [
   // Entrance walkway between Jalan Pramuka and ASLAB
-  ['#f59e0b', 'M414 -24L414 48', '14s', '-2s'],
-  ['#2563eb', 'M396 50L396 -20', '16s', '-8s'],
-  // Front plaza横向 strolls
-  ['#10b981', 'M174 104L284 104', '17s', '-4s'],
-  ['#ef4444', 'M618 104L514 104', '18s', '-9s'],
+  ['#f59e0b', 'M419 -24L419 21', '14s', '-2s'],
+  ['#2563eb', 'M403 22L403 -20', '16s', '-8s'],
+  // Pedestrians crossing the front plaza
+  ['#10b981', 'M174 69L284 69', '17s', '-4s'],
+  ['#ef4444', 'M618 69L514 69', '18s', '-9s'],
   // Courtyard sideline walker
   ['#8b5cf6', 'M224 346L354 346', '19s', '-6s'],
   // Active futsal field players (3 Gold vs 3 Blue, keeping center label clear)

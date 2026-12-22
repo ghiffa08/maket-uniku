@@ -1,11 +1,12 @@
-import { memo } from 'react'
-import { courtBox, modelOutlines, pramukaTransform, singleStoreyOutlines } from '../data/pramukaPlan'
+import { memo, useMemo } from 'react'
+import { pramukaAngle, courtBox, modelOutlines, pramukaTransform, singleStoreyOutlines } from '../data/pramukaPlan'
 import { onMappedFloor, sitesByCampus } from '../data/buildings'
 import { PramukaLandscape, pramukaNeighbors } from './PramukaLandscape'
 import { planTransform, sceneAngle, type Campus } from '../data/geo'
 import { contextRoofs } from '../data/sitePlan'
 import { Landscape, Materials, Trees } from './ModelLandscape'
 import type { FkomLevel } from './FkomFloors'
+import { FkomFacade, FkomFence, streetBay } from './FkomFacade'
 import { FkomRoofs } from './FkomRoofs'
 import { RoofDetail } from './ModelRoofs'
 import { CampusOneLife, PramukaLife } from './ModelLife'
@@ -27,14 +28,14 @@ const depths: Record<string, number> = {
 }
 const side = .26
 
-function extrude(campus: Campus, dx: number, dy: number) {
-  const rad = sceneAngle(campus) * Math.PI / 180
+function extrude(angle: number, dx: number, dy: number) {
+  const rad = angle * Math.PI / 180
   const cos = Math.cos(rad), sin = Math.sin(rad)
   return { x: dx * cos + dy * sin, y: -dx * sin + dy * cos, cos, sin }
 }
 
-function volume(points: string, height: number, campus: Campus = 1) {
-  const { x: sx, y: sy, cos, sin } = extrude(campus, side, 1)
+function volume(points: string, height: number, campus: Campus = 1, angle = sceneAngle(campus)) {
+  const { x: sx, y: sy, cos, sin } = extrude(angle, campus === 2 ? 0 : side, 1)
   const vertices = points.split(/\s+/).map(pair => {
     const [x, y] = pair.split(',').map(Number)
     return { x, y }
@@ -50,6 +51,7 @@ function volume(points: string, height: number, campus: Campus = 1) {
     const width = Math.hypot(vx, vy)
     return [{
       transform: `matrix(${vx/width} ${vy/width} ${sx} ${sy} ${a.x} ${a.y})`,
+      street: campus === 2 && Math.abs(vy/width - Math.sin(pramukaAngle*Math.PI/180)) < .001 && vx > 0,
       sunny: Math.abs(vx * sin + vy * cos) < Math.abs(vx * cos - vy * sin),
       width, order: (a.x + b.x) * sx + (a.y + b.y) * sy,
     }]
@@ -57,25 +59,25 @@ function volume(points: string, height: number, campus: Campus = 1) {
   return { points, walls, height, dx: sx * height, dy: sy * height, order: Math.max(...vertices.map(p => p.x * sx + p.y * sy)) }
 }
 
-const volumes = (campus: Campus, floor: 1 | 'G' = 1) => sitesByCampus[campus]
-  .filter(b => b.id === 'aslab' || onMappedFloor(b, floor))
+const volumes = (campus: Campus, level: FkomLevel = 'roof', angle = sceneAngle(campus)) => sitesByCampus[campus]
+  .filter(b => level === 'B'
+    ? b.id === 'parkir-fkom' || b.id === 'lapangan-fkom'
+    : b.id === 'aslab' || onMappedFloor(b, level === 'G' ? 'G' : 1))
   .flatMap(b => modelOutlines(b).map((points, index) => {
     const singleStorey = b.singleStorey || singleStoreyOutlines.has(points)
-    const height = singleStorey ? 27 : depths[b.id] ?? (campus === 2 ? depths.fkom : 45)
-    return { ...volume(points, height, campus), id: b.id, index, singleStorey }
+    const storeys = campus === 2 ? (singleStorey || level === 'G' ? 1 : 2) : undefined
+    const fullHeight = streetBay(b.id) !== undefined ? 140 : depths[b.id] ?? (campus === 2 ? depths.fkom : 45)
+    const height = singleStorey ? 27 : storeys === 1 ? fullHeight / 2 : fullHeight
+    return { ...volume(points, height, campus, angle), id: b.id, index, singleStorey, storeys }
   })).sort((a,b) => a.order - b.order)
-const campusSites = { 1: volumes(1), 2: volumes(2) }
-const groundSites = volumes(2, 'G')
-const neighbors = {
-  1: contextRoofs.map(points => volume(points, 5, 1)),
-  2: pramukaNeighbors.map(points => volume(points, 12, 2)),
-}
-type Shape = ReturnType<typeof volume> & { singleStorey?: boolean }
+const mainSites = volumes(1)
+const mainNeighbors = contextRoofs.map(points => volume(points, 5, 1))
+type Shape = ReturnType<typeof volume> & { singleStorey?: boolean; storeys?: number }
 
-function Facade({id, width, height, sunny}: {id: string; width: number; height: number; sunny: boolean}) {
+function Facade({id, width, height, sunny, storeys}: {storeys?: number; id: string; width: number; height: number; sunny: boolean}) {
   const solid = masonry.has(id)
   const color = solid ? (sunny ? '#ecebf0' : '#b7bcc9') : (sunny ? '#83cfcc' : '#468895')
-  const floors = Math.max(1, Math.round(height / (solid ? 21 : 28)))
+  const floors = storeys ?? Math.max(1, Math.round(height / (solid ? 21 : 28)))
   const bays = Math.max(1, Math.round(width / (solid ? 82 : 63)))
   const floor = height / floors, bay = width / bays
   const lines = Array.from({length:bays - 1}, (_,i) => `M${(i+1)*bay} 0V${height}`).join('')
@@ -108,11 +110,15 @@ function Facade({id, width, height, sunny}: {id: string; width: number; height: 
 type BlockProps = { shape: Shape; id?: string; index?: number }
 function Walls({ shape, id }: BlockProps) {
   const { points, walls, height, dx, dy } = shape
+  const bay = id ? streetBay(id) : undefined
   return (
     <g data-wall={id} data-single-storey={shape.singleStorey || undefined}>
       <polygon data-footprint={id} points={points} transform={`translate(${dx} ${dy})`} fill="#858795" />
       {walls.map(wall => <g key={wall.transform} transform={wall.transform}>
-        {id ? <Facade id={id} width={wall.width} sunny={wall.sunny} height={height} /> :
+        {bay !== undefined && wall.street ? <FkomFacade ground={shape.storeys === 1} bay={bay} width={wall.width} height={height} /> :
+          bay !== undefined ? <rect width={wall.width} height={height} fill="#45546c" /> :
+          id === 'kelas-s' && wall.street ? <rect width={wall.width} height={height} fill="#e4e2db" /> :
+          id ? <Facade storeys={shape.storeys} id={id} width={wall.width} sunny={wall.sunny} height={height} /> :
           <rect width={wall.width} height={height} fill={wall.sunny ? '#e2e4e8' : '#c9cdd3'} />}
       </g>)}
     </g>
@@ -133,7 +139,7 @@ function Block(props: BlockProps) {
   return <><Walls {...props} /><Roof {...props} /></>
 }
 
-function Grounds({ campus, sites }: {campus: Campus; sites: typeof groundSites}) {
+function Grounds({ campus, sites }: {campus: Campus; sites: typeof mainSites}) {
   return (
     <g pointerEvents="none">
       {sites.filter(s => !s.walls.length).map(s =>
@@ -172,23 +178,29 @@ function Grounds({ campus, sites }: {campus: Campus; sites: typeof groundSites})
 }
 
 // Static geometry is independent of hover state, pointer motion and zoom.
-export const CampusModel = memo(function CampusModel({campus, level}: {campus: Campus; level?: FkomLevel}) {
-  const sites = level === 'G' || level === 'B' ? groundSites : campusSites[campus]
+export const CampusModel = memo(function CampusModel({campus, level, angle = sceneAngle(campus)}: {
+  campus: Campus; level?: FkomLevel; angle?: number
+}) {
+  // Roofs stay locked to the plan. Project height vertically on screen even as the map turns.
+  const ground = level === 'G' || level === 'B'
+  const sites = useMemo(() => campus === 1 ? mainSites : volumes(2, level, angle), [campus, level, angle])
+  const neighbors = useMemo(() => campus === 1 ? mainNeighbors :
+    pramukaNeighbors.map(points => volume(points, 12, 2, angle)), [campus, angle])
   const blocks = sites.filter(s => s.walls.length > 0)
-  const shadow = extrude(campus, .52, 1.15)
+  const shadow = extrude(angle, .52, 1.15)
   return (
     <g className="campus-model" aria-hidden="true">
       <Materials />
       {campus === 1 ? <Landscape /> : <PramukaLandscape />}
       <g transform={planTransform} pointerEvents="none">
-        {neighbors[campus].map(shape => <Block key={shape.points} shape={shape} />)}
+        {neighbors.map(shape => <Block key={shape.points} shape={shape} />)}
       </g>
       <Grounds campus={campus} sites={sites} />
       <g pointerEvents="none" fill="#263448" opacity=".28" filter="url(#building-shadow)">
         {sites.filter(s => s.height > 0).map(s =>
           <polygon key={s.points} points={s.points} transform={`translate(${s.height*shadow.x} ${s.height*shadow.y})`} />)}
       </g>
-      {campus === 1 ? <><CampusOneLife /><Trees /></> : <PramukaLife ground={sites === groundSites} />}
+      {campus === 1 ? <><CampusOneLife /><Trees /></> : <PramukaLife ground={ground} />}
       {/* Adjacent FKOM rooms share a continuous roof plane. Draw all walls
           below it, so the facade of one room cannot cut into the next. */}
       {campus === 2 ? <>
@@ -202,6 +214,7 @@ export const CampusModel = memo(function CampusModel({campus, level}: {campus: C
               : shape.id.startsWith('kelas-') ? '#a9cce5'
               : shape.id.startsWith('lab-') ? '#f0b18d' : '#f5d69d'} />)}
         </g>
+        <FkomFence angle={angle + pramukaAngle - 180} />
         <FkomRoofs level={level ?? 'roof'} />
       </> : blocks.map(shape =>
         <Block key={shape.points} id={shape.id} index={shape.index} shape={shape} />)}

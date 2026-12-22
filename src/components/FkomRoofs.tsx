@@ -12,14 +12,15 @@ function HipRoof({ roof }: { roof: typeof pitchedRoofs[number] }) {
   const nw = '0,0', ne = w + ',0', se = w + ',' + h, sw = '0,' + h
   const top = vertical ? a : b
   const bottom = vertical ? b : a
-  const dark = ['labs','rear','assistant','leftInner'].includes(id)
+  const dark = ['rear','leftInner'].includes(id)
+  const slate = id === 'labs' || id === 'assistant'
   return (
     <g transform={`translate(${x} ${y})`} data-pitch={id}>
       <rect width={w} height={h} fill="#643c35" />
-      <polygon points={`${nw} ${ne} ${top} ${a}`} fill={dark ? '#ac6351' : '#e19868'} />
-      <polygon points={`${ne} ${se} ${b} ${top}`} fill={dark ? '#703a35' : '#a25638'} />
-      <polygon points={`${sw} ${se} ${b} ${bottom}`} fill={dark ? '#8e493d' : '#c8754a'} />
-      <polygon points={`${nw} ${sw} ${bottom} ${a}`} fill={dark ? '#bd7259' : '#e5a06b'} />
+      <polygon points={`${nw} ${ne} ${top} ${a}`} fill={slate ? '#72696a' : dark ? '#ac6351' : '#e19868'} />
+      <polygon points={`${ne} ${se} ${b} ${top}`} fill={slate ? '#484454' : dark ? '#703a35' : '#a25638'} />
+      <polygon points={`${sw} ${se} ${b} ${bottom}`} fill={slate ? '#595869' : dark ? '#8e493d' : '#c8754a'} />
+      <polygon points={`${nw} ${sw} ${bottom} ${a}`} fill={slate ? '#817979' : dark ? '#bd7259' : '#e5a06b'} />
       <rect width={w} height={h} fill={vertical ? 'url(#tiles-y)' : 'url(#tiles-x)'} />
       <path d={`M0 0L${a} ${b} ${se} M${ne}L${top} M${sw}L${bottom}`}
         fill="none" stroke="#ffe1be" strokeWidth="2.4" opacity=".46" />

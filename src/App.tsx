@@ -1,7 +1,9 @@
-import { useCallback, useEffect, useState } from 'react'
-import { Box, CircleCheck, List, PenTool, Satellite, X } from 'lucide-react'
+import './components/FkomFront.css'
+import { lazy, useCallback, useEffect, useState } from 'react'
+import { Box, CircleCheck, Building2, List, PenTool, Satellite, X } from 'lucide-react'
 import type { Campus } from './data/geo'
 import { allLocations, buildings, pramuka, type Building, type Filter, type Point } from './data/buildings'
+
 import { FkomFloors, type FkomLevel } from './components/FkomFloors'
 import { CampusMap } from './components/CampusMap'
 import { DevTracer } from './components/DevTracer'
@@ -13,6 +15,7 @@ export default function App() {
   const [campus, setCampus] = useState<Campus>(1)
   const [flying, setFlying] = useState(false)
   const [tour, setTour] = useState(allLocations)
+  const [front, setFront] = useState(false)
   const [model, setModel] = useState(false)
   const [level, setLevel] = useState<FkomLevel>('roof')
   const showModel = model && !flying
@@ -77,6 +80,13 @@ export default function App() {
     if (index !== null || filter !== building.category) setFilter('Semua')
     setRevision(r => r + 1)
   }
+  function openFrontPlan() {
+    setFront(false)
+    setModel(true)
+    reset()
+    setLevel('1')
+  }
+
   function toggleTracer() {
     const url = new URL(location.href)
     if (tracing) url.searchParams.delete('dev')
@@ -94,6 +104,7 @@ export default function App() {
   }, [toast])
 
   useEffect(() => {
+    if (front) return
     function onKey(e: KeyboardEvent) {
       if (e.key === 'Escape') {
         if (toast) setToast(null)
@@ -112,7 +123,7 @@ export default function App() {
 
   return (
     <main data-campus={campus} data-flying={flying} data-mode={showModel ? 'model' : 'satellite'} className={'app' + (selected ? ' focused' : '') + (step !== null ? ' touring' : '') + (directory ? ' browsing' : '')}>
-      <CampusMap campus={campus} setFlying={setFlying} onSwitch={switchCampus} level={level} onOpenFloor={changeLevel} onFilter={filterSites} onSatelliteFailure={satelliteFailed} selected={selected} onSelect={b => focus(b, step === null ? null : tour.indexOf(b))}
+      <CampusMap onFront={() => setFront(true)} campus={campus} setFlying={setFlying} onSwitch={switchCampus} level={level} onOpenFloor={changeLevel} onFilter={filterSites} onSatelliteFailure={satelliteFailed} selected={selected} onSelect={b => focus(b, step === null ? null : tour.indexOf(b))}
         model={showModel} filter={filter} tracing={tracing} points={points}
         onPoint={p => setPoints(previous => [...previous, p])} onReset={() => reset()} revision={revision} />
       <header>
@@ -126,17 +137,24 @@ export default function App() {
           <div className="modes" role="group" aria-label="Mode tampilan">
             <button aria-pressed={!model} onClick={() => setModel(false)}><Satellite size={18} />Satelit</button><span aria-hidden>/</span>
             <button aria-pressed={model} onClick={() => setModel(true)}><Box size={18} />Maket</button>
+            {campus === 2 && !tracing && !flying && <>
+              <span aria-hidden>/</span>
+              <button className="front-trigger" aria-haspopup="dialog" onClick={() => setFront(true)}>
+                <Building2 size={18} />Tampak depan
+              </button>
+            </>}
           </div>
-          {!tracing && <button className="directory-button" aria-expanded={directory} aria-controls={directory ? 'directory' : undefined}
+          {!tracing && <button className="directory-button" aria-label="Direktori" aria-expanded={directory} aria-controls={directory ? 'directory' : undefined}
             onClick={() => { if (selected) reset(filter); setDirectory(!directory) }}>
             {directory ? <X size={19} /> : <List size={20} />}Direktori
           </button>}
         </div>
       </header>
+      {front && <FkomFront onClose={() => setFront(false)} onPlan={openFrontPlan} />}
       {floorEnabled && !directory && !selected &&
         <FkomFloors satellite={!showModel} active={!showModel && level === 'B' ? 'G' : level} onChange={changeLevel} />}
       {directory && <DirectoryPanel onSelect={focus} onClose={() => setDirectory(false)} />}
-      {!flying && selected && <InfoDrawer key={selected.id} building={selected} onClose={() => reset(filter)} notify={notify} />}
+      {!flying && selected && <InfoDrawer onFront={() => setFront(true)} key={selected.id} building={selected} onClose={() => reset(filter)} notify={notify} />}
       {tracing ? <DevTracer points={points} setPoints={setPoints} onClose={toggleTracer} notify={notify} /> :
         <TourControls campus={campus} filter={filter} onFilter={filterSites} step={step} onStep={tourStep} />}
       {flying && <div className="flight" role="status">
@@ -156,3 +174,5 @@ export default function App() {
     </main>
   )
 }
+
+const FkomFront = lazy(() => import('./components/FkomFront'))

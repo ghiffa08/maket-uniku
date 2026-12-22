@@ -82,8 +82,8 @@ test('mode, filters, directory, indoor notice and all tour stops', async ({ page
   await expect(page.locator('.location-row')).toHaveCount(allLocations.length)
   const search = page.getByRole('searchbox')
   await search.fill('FKOM')
-  await expect(page.locator('.location-row')).toHaveCount(48)
-  await expect(page.locator('.location-row').filter({hasText:'Kampus 2'})).toHaveCount(48)
+  await expect(page.locator('.location-row')).toHaveCount(49)
+  await expect(page.locator('.location-row').filter({hasText:'Kampus 2'})).toHaveCount(49)
   await search.fill('microteaching')
   await page.locator('.location-row').click()
   await expect(page.locator('.info h2')).toContainText('FKIP')
@@ -292,7 +292,7 @@ test.describe('mobile', () => {
 test('new campus landmarks remain registered after resize and animated zoom', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   await map(page)
-  for (const [id, title] of [['yayasan','Gedung Yayasan Sang Adipati Kuningan'], ['kehutanan','Fakultas Kehutanan'], ['digicorner','Digicorner'], ['parkiran','Parkiran Kampus']]) {
+  for (const [id, title] of [['yayasan','Gedung Yayasan Pendidikan Sang Adipati Kuningan'], ['kehutanan','Fakultas Kehutanan dan Lingkungan (FHUT)'], ['digicorner','Digicorner'], ['parkiran','Parkiran Kampus']]) {
     await page.locator('[data-id="' + id + '"]').click()
     await expect(page.locator('.info h2')).toHaveText(title)
     await expect(page.locator('.highlighted')).toHaveCount(outlines(buildings.find(b => b.id === id)!).length)

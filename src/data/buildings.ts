@@ -310,7 +310,7 @@ export const laboratories: Building[] = labRooms.map(([key, label, x, y, activit
   return {
     id: 'lab-' + key, campus: 2, floor: 1, name: 'Lab ' + label, label,
     category: 'Laboratorium', points: trace(boundary.join(' ')), center: onPlan(x, y),
-    description: `Pada tampilan awal peta, Lab ${label} berada di deretan ${i < 3 ? 'kiri' : 'kanan'} area terbuka beratap di depan Ruang ASLAB. Letaknya di urutan ke-${i % 3 + 1} dari kiri dalam deretan tersebut.`,
+    description: `Pada tampilan awal peta dari arah Jalan Pramuka, Lab ${label} berada di deretan ${i < 3 ? 'kanan' : 'kiri'} area terbuka beratap di depan Ruang ASLAB, urutan ke-${3 - i % 3} dari kiri dalam deretan tersebut.`,
     hours: 'Belum dikonfirmasi', facilities: [activity],
   }
 })
@@ -319,7 +319,7 @@ export const assistantRoom: Building = {
   category: 'Laboratorium',
   points: trace('727,470 748,416 882,458 890,526 798,565 750,548'),
   center: onPlan(808, 484),
-  description: 'Ruang Asisten Laboratorium FKOM menghadap area terbuka beratap di antara dua deret laboratorium, di sisi lapangan Kampus 2.',
+  description: 'Ruang Asisten Laboratorium FKOM menghadap area terbuka beratap di antara dua deret laboratorium, di sisi depan Kampus 2.',
   hours: 'Belum dikonfirmasi', facilities: ['Ruang asisten laboratorium'],
 }
 
@@ -334,7 +334,7 @@ const classroomBays = [
   ['F', 'G', '524,793 621,822 558,950 468,922', 543, 872],
 ] as const
 
-// Each pair shares the same surveyed footprint. Bays run from right to left.
+// Each pair shares the same surveyed footprint. Bays run from left to right when facing FKOM from the front.
 type Classroom = Building & { classroomBay: number }
 function classroomRow(floor: 1 | 'G'): Classroom[] {
   return classroomBays.map(([upper, ground, points, x, y], classroomBay): Classroom => {
@@ -356,8 +356,8 @@ export const classrooms = [...classroomRow(1), ...classroomRow('G').reverse()]
 // The two secretariats together span exactly the width of the small
 // building opposite them. Each pair of rooms shares one vertical bay.
 const secretariatBays = [
-  ['PBK', 'HIMA TI', '438,768 481,780 432,910 396,899', 437, 839],
-  ['HIMA DKV', 'HIMA SI', '481,780 524,793 468,922 432,910', 476, 851],
+  ['HIMA DKV', 'HIMA SI', '438,768 481,780 432,910 396,899', 437, 839],
+  ['PBK', 'HIMA TI', '481,780 524,793 468,922 432,910', 476, 851],
 ] as const
 export const secretariats = secretariatBays.flatMap(([upper, ground, points, x, y], bay) =>
   ([1, 'G'] as const).map(floor => {
@@ -367,7 +367,7 @@ export const secretariats = secretariatBays.flatMap(([upper, ground, points, x, 
       id: 'sekre-' + label.toLowerCase().replace(' ', '-'), campus: 2, floor, bay,
       category: 'Fasilitas Umum', name: 'Sekretariat ' + label, label,
       points: trace(points), center: onPlan(x, y),
-      description: `Sekretariat ${label} berada di ujung kiri gedung belakang FKOM, ${relation}. Deretan sekretariat ini bersebelahan dengan Kelas ${floor === 1 ? 'F' : 'G'}.`,
+      description: `Sekretariat ${label} berada di ujung kanan gedung belakang FKOM, ${relation}. Deretan sekretariat ini bersebelahan dengan Kelas ${floor === 1 ? 'F' : 'G'}.`,
       hours: 'Belum dikonfirmasi', facilities: ['Ruang kegiatan organisasi mahasiswa'],
     } satisfies Building & { bay: number }
   })
@@ -376,9 +376,9 @@ export const secretariats = secretariatBays.flatMap(([upper, ground, points, x, 
 // From the library towards the rear classrooms. The hall is the longest.
 const facilityBays = [
   ['aula', 'Aula', '1094,624 1159,657 1214,676 1155,840 1028,801 1046,744', 1110, 745,
-    'Aula berada di sebelah perpustakaan dan menempati bagian terpanjang sayap kanan FKOM.', 'Ruang pertemuan dan kegiatan mahasiswa'],
+    'Aula berada di sebelah perpustakaan dan menempati bagian terpanjang sayap kiri FKOM.', 'Ruang pertemuan dan kegiatan mahasiswa'],
   ['wc', 'WC', '1028,801 1155,840 1137,891 1014,847 1022,820', 1083, 845,
-    'WC berada di antara aula dan musala di sayap kanan FKOM.', 'Toilet'],
+    'WC berada di antara aula dan musala di sayap kiri FKOM.', 'Toilet'],
   ['mushola', 'Mushola', '1014,847 1137,891 1107,974 986,934 997,899', 1058, 921,
     'Musala berada setelah WC dari arah perpustakaan, dekat gedung kelas di belakang FKOM.', 'Ruang salat'],
 ] as const
@@ -405,7 +405,7 @@ export const courtRooms: Building[] = [
     name: 'Ruang Kelas M', label: 'Kelas M', category: 'Ruang Kelas',
     points: trace('909,785 1022,820 1014,847 997,899 882,858'),
     center: onPlan(952, 843),
-    description: 'Kelas M berada di Ground, di antara Lab Teknik Sipil dan pantry di sisi kanan lapangan FKOM.',
+    description: 'Kelas M berada di Ground, di antara Lab Teknik Sipil dan pantry di sisi kiri lapangan FKOM.',
     hours: 'Mengikuti jadwal perkuliahan', facilities: ['Ruang perkuliahan'],
   },
   {
@@ -418,7 +418,7 @@ export const courtRooms: Building[] = [
   },
 ]
 
-// The left wing is open underneath. O starts at the rear, next to the
+// The outer wing above parking is open underneath. O starts at the rear, next to the
 // F/G bay, and S ends at the canteen. Each boundary is shared by two rooms.
 const sideBays = [
   ['O', '261,752 424,803 396,899 335,880 226,846', 325, 827],
@@ -431,7 +431,7 @@ export const sideClassrooms: Building[] = sideBays.map(([letter, points, x, y]) 
   id: 'kelas-' + letter.toLowerCase(), campus: 2, floor: 1,
   name: 'Ruang Kelas ' + letter, label: 'Kelas ' + letter, category: 'Ruang Kelas',
   points: trace(points), center: onPlan(x, y),
-  description: `Kelas ${letter} berada di Lantai 1 sayap kiri FKOM, di atas area parkir terbuka. Urutan kelas dimulai dari O di ujung dekat Kelas G hingga S di ujung dekat kantin.`,
+  description: `Kelas ${letter} berada di Lantai 1 sayap kanan FKOM, di atas area parkir terbuka. Urutan kelas dimulai dari O di ujung dekat Kelas G hingga S di ujung dekat kantin.`,
   hours: 'Mengikuti jadwal perkuliahan', facilities: ['Ruang perkuliahan'],
 }))
 
@@ -463,6 +463,26 @@ export const offices: Building[] = officeBays.map(([key, title, label, service],
   }
 })
 
+// Single-storey block on the right side of the court, opposite courtRooms.
+export const leftCourtRooms: Building[] = [
+  {
+    id: 'kantor-prodi-dkv', campus: 2, floor: 'G', singleStorey: true,
+    name: 'Ruang Prodi DKV', label: 'Prodi DKV', category: 'Administrasi',
+    points: trace('499,578 560,596 587,605 556,699 469,673'),
+    center: onPlan(528, 639),
+    description: 'Ruang Program Studi Desain Komunikasi Visual (DKV) berada di Ground FKOM, di ujung gedung sisi kanan lapangan yang berbatasan dengan deretan ruang dosen.',
+    hours: 'Belum dikonfirmasi', facilities: ['Layanan Program Studi Desain Komunikasi Visual'],
+  },
+  {
+    id: 'kantor-prodi-teknik-sipil', campus: 2, floor: 'G', singleStorey: true,
+    name: 'Ruang Prodi Teknik Sipil', label: 'Prodi Teknik Sipil', category: 'Administrasi',
+    points: trace('469,673 556,699 524,793 438,768'),
+    center: onPlan(497, 733),
+    description: 'Ruang Program Studi Teknik Sipil berada di Ground FKOM, di antara Ruang Prodi DKV dan deretan sekretariat himpunan di sisi kanan lapangan.',
+    hours: 'Belum dikonfirmasi', facilities: ['Layanan Program Studi Teknik Sipil'],
+  },
+]
+
 // Satellite and model show only one occupant where floors overlap.
 export function onMappedFloor(b: Building, floor: 1 | 'G') {
   if (b.campus !== 2 || !b.floor) return true
@@ -477,13 +497,10 @@ export const pramuka: Building[] = [
     label: 'FKOM',
     category: 'Fakultas',
     points: trace('727,470 750,548 798,565 890,526 864,689 681,633'),
-    otherRoofs: [
-      trace('499,578 560,596 587,605 524,793 438,768'),
-    ],
     center: onPlan(800, 610),
     description: 'Kampus 2 Universitas Kuningan berada di Jl. Pramuka No. 67, Purwawinangun. Gedung FKOM mengelilingi lapangan tengah, dengan pintu masuk menghadap Jalan Pramuka.',
     hours: 'Layanan admisi · Senin–Sabtu · 08.00–16.00 WIB',
-    facilities: ['Kelas A–F dan O–S di Lantai 1', 'Kelas G–M dan administrasi di Ground', 'Parkiran terbuka di bawah sayap kiri', ...laboratories.map(room => room.name), assistantRoom.name],
+    facilities: ['Kelas A–F dan O–S di Lantai 1', 'Kelas G–M dan administrasi di Ground', 'Parkiran terbuka di bawah sayap kanan', ...laboratories.map(room => room.name), assistantRoom.name],
   },
   ...laboratories,
   assistantRoom,
@@ -493,6 +510,7 @@ export const pramuka: Building[] = [
   ...secretariats.filter(room => room.floor === 'G'),
   ...classrooms.filter(room => room.floor === 'G'),
   ...offices,
+  ...leftCourtRooms,
   ...courtRooms,
   ...rightFacilities,
   parking,
@@ -536,7 +554,7 @@ export const pramuka: Building[] = [
     category: 'Fasilitas Umum',
     points: trace('1168,438 1284,477 1214,676 1159,657 1094,624'),
     center: onPlan(1190, 551),
-    description: 'Perpustakaan FKOM berada di gedung depan sebelah kanan pada peta, dekat pintu masuk Kampus 2 di Jalan Pramuka.',
+    description: 'Perpustakaan FKOM berada di gedung depan sebelah kiri pada peta, dekat pintu masuk Kampus 2 di Jalan Pramuka.',
     hours: 'Belum dikonfirmasi',
     facilities: ['Ruang baca', 'Koleksi buku dan referensi'],
   },

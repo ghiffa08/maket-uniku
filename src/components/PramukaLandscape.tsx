@@ -1,11 +1,11 @@
 import { courtBox, localAxes, pramukaAngle } from '../data/pramukaPlan'
-import { planTransform } from '../data/geo'
+import { planTransform, sceneAngle } from '../data/geo'
 
 // Jalan Pramuka and the buildings framing the campus, in the second survey.
 const road = 'M-720 -276L44 -7 481 134 1059 336 1298 424 1640 560 2240 832'
 export const pramukaNeighbors = [
-  '184,45 263,71 178,298 105,276',
-  '27,48 117,78 55,254 -39,224',
+  '164,104 243,130 178,298 105,276',
+  '9,100 99,130 55,254 -39,224',
   '295,155 408,192 372,306 255,266',
   '347,-75 508,-23 471,84 313,44',
   '620,-111 733,-72 663,88 563,51',
@@ -24,6 +24,7 @@ const trees = [[411,259],[385,320],[310,495],[264,602],[218,726],[212,801],
   [1257,698],[1217,812],[1182,900],[1147,990],[1366,511],[1398,520],
   [811,337],[948,393],[988,415],
   [258,385],[217,417],[863,90],[948,154],[1365,796],[536,1155],[1090,1170]]
+const upright = -sceneAngle(2)
 
 export function PramukaLandscape() {
   return (
@@ -44,19 +45,19 @@ export function PramukaLandscape() {
         <path d={road} stroke="#434e5c" strokeWidth="70" />
         <path d={road} stroke="#fff" strokeWidth="3" strokeDasharray="20 22" />
       </g>
-      <g transform="translate(601 176) rotate(19.25)">
-        <rect x="-112" y="-25" width="224" height="50" fill="#434e5c" />
-        <text textAnchor="middle" fontSize="25" fontWeight="600" fill="white" y="9">Jalan Pramuka</text>
+      <g transform="translate(601 176) rotate(-160.75)">
+        <rect x="-108" y="-5" width="216" height="10" fill="#434e5c" />
+        <text textAnchor="middle" fontSize="23" fontWeight="600" fill="white"
+          stroke="#434e5c" strokeWidth="7" paintOrder="stroke" y="8">Jalan Pramuka</text>
       </g>
       {trees.map(([x,y], i) => <use key={i} href={i%4 ? '#broadleaf' : '#pine'}
-        transform={`translate(${x} ${y}) scale(${1.45 + (i%3)*.25})`} />)}
+        transform={`translate(${x} ${y}) rotate(${upright}) scale(${1.45 + (i%3)*.25})`} />)}
       <g transform={localAxes}>
         {[38, 97, 156].map(offset => <use key={offset} href="#broadleaf"
-          transform={`translate(${courtBox.x + offset} ${courtBox.y + courtBox.height + 40}) rotate(${-pramukaAngle}) scale(1.1)`} />)}
+          transform={`translate(${courtBox.x + offset} ${courtBox.y + courtBox.height + 40}) rotate(${upright - pramukaAngle}) scale(1.1)`} />)}
         <use href="#car" color="#4f9ed8" transform="translate(303 29) rotate(90) scale(2.3)" />
         <use href="#car" color="#f6f8fa" transform="translate(183 29) rotate(90) scale(2.3)" />
       </g>
-      <use href="#car" color="#e76b53" transform="translate(1131 342) rotate(20) scale(2.2)" />
     </g>
   )
 }

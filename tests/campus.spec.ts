@@ -82,8 +82,8 @@ test('mode, filters, directory, indoor notice and all tour stops', async ({ page
   await expect(page.locator('.location-row')).toHaveCount(allLocations.length)
   const search = page.getByRole('searchbox')
   await search.fill('FKOM')
-  await expect(page.locator('.location-row')).toHaveCount(46)
-  await expect(page.locator('.location-row').filter({hasText:'Kampus 2'})).toHaveCount(46)
+  await expect(page.locator('.location-row')).toHaveCount(48)
+  await expect(page.locator('.location-row').filter({hasText:'Kampus 2'})).toHaveCount(48)
   await search.fill('microteaching')
   await page.locator('.location-row').click()
   await expect(page.locator('.info h2')).toContainText('FKIP')
@@ -332,17 +332,24 @@ test('FKOM model has square corners and preserves the satellite view', async ({p
   await map(page)
   await button(page, 'Ke Kampus 2 · FKOM').click()
   await expect(page.locator('[data-id="fkom"]')).toBeInViewport()
+  const court = (await page.locator('[data-id="lapangan-fkom"]').boundingBox())!
+  const fkomPin = (await page.locator('[data-id="fkom"]').boundingBox())!
+  const returnGate = (await button(page, 'Ke Kampus 1').boundingBox())!
+  expect(court.y).toBeLessThan(fkomPin.y)
+  expect(fkomPin.y).toBeLessThan(returnGate.y)
   const camera = () => page.locator('.scene').evaluate(node => getComputedStyle(node).transform)
   const view = await camera()
   await button(page, 'Maket').click()
   expect(await camera()).toBe(view)
+  expect(await page.locator('.campus-life use[href="#npc"]').count()).toBeGreaterThan(15)
+  expect(await page.locator('.campus-life use[href="#car"]').count()).toBeGreaterThan(8)
   await button(page, 'Lantai 1').click()
   expect(await camera()).toBe(view)
   const shapes = await page.locator('[data-model-location]').evaluateAll(nodes => nodes.map(node => ({
     id: node.getAttribute('data-model-location'),
     points: Array.from((node as SVGPolygonElement).points, p => ({x: p.x, y: p.y})),
   })))
-  expect(shapes).toHaveLength(33)
+  expect(shapes).toHaveLength(34)
   for (const {id, points} of shapes) {
     expect(points, id ?? '').toHaveLength(4)
     for (let i = 0; i < points.length; i++) {
@@ -385,7 +392,7 @@ test('FKOM has an undivided roof in front of ASLAB, separate side buildings and 
     expect(rear.map(hit => hit.id)).toEqual(['kelas-c'])
     if (mode === 'Satelit') {
       expect(rightWing.map(h => h.id)).toEqual(['wc-fkom'])
-      expect(innerLeft.map(h => h.id)).toEqual(['fkom'])
+      expect(innerLeft.map(h => h.id)).toEqual(['kantor-prodi-dkv'])
       expect(innerRight.map(h => h.id)).toEqual(['kelas-m'])
       expect(new Set([middle, ...rearAndWings].map(([hit]) => hit.index)).size).toBe(7)
     } else {
@@ -450,7 +457,7 @@ test('FKOM front roofs are separate from the faculty in both map modes', async (
   for (const mode of ['Satelit', 'Maket']) {
     await button(page, mode).click()
     await button(page, 'Fakultas').click()
-    await expect(page.locator('[data-location="fkom"].highlighted')).toHaveCount(mode === 'Maket' ? 1 : 2)
+    await expect(page.locator('[data-location="fkom"].highlighted')).toHaveCount(1)
     await button(page, 'Fasilitas Umum').click()
     await expect(page.locator('.roof.highlighted')).toHaveCount(11)
     await button(page, 'Semua').click()
@@ -486,8 +493,8 @@ test('three FKOM rooms can be selected on a phone before and after rotation', as
   await button(page, 'Ke Kampus 2 · FKOM').click()
   const names = ['Sekretariat UKM Timbal', 'Sekretariat BEM FKOM', 'Kantin FKOM']
   const rows = await Promise.all(names.map(async name => (await button(page, name).boundingBox())!.y))
-  expect(rows[0]).toBeLessThan(rows[1])
-  expect(rows[1]).toBeLessThan(rows[2])
+  expect(rows[2]).toBeLessThan(rows[1])
+  expect(rows[1]).toBeLessThan(rows[0])
   for (const name of names) {
     await button(page, 'Arah utara').click()
     await button(page, name).click({timeout: 4000})
@@ -568,7 +575,7 @@ test('FKOM starts covered, reveals rooms without moving and keeps the parking ar
   expect(await camera()).toBe(view)
   expect(await parking.getAttribute('points')).toEqual(footprint)
   await expect(page.locator('[data-wall="parkir-fkom"]')).toHaveCount(0)
-  await expect(page.locator('[data-location]')).toHaveCount(26)
+  await expect(page.locator('[data-location]')).toHaveCount(28)
   await button(page,'Lantai 1').click()
   await expect(page.locator('[data-location]')).toHaveCount(22)
   await button(page,'Atap').click()
@@ -611,7 +618,7 @@ test('FKOM stacks G–L below F–A and keeps single-storey roofs over Ground fa
   await button(page,'Maket').click()
   await button(page,'Lantai 1').click()
   await expect(page.locator('.low-roofs[data-open="false"] [data-pitch]')).toHaveCount(5)
-  await expect(page.locator('[data-single-storey]')).toHaveCount(11)
+  await expect(page.locator('[data-single-storey]')).toHaveCount(12)
   await expect(page.locator('[data-id="kantin-fkom"]')).toHaveCount(0)
 
   const row = () => page.locator('[data-location^="kelas-"]').evaluateAll(nodes =>
@@ -625,10 +632,10 @@ test('FKOM stacks G–L below F–A and keeps single-storey roofs over Ground fa
     await button(page,'Ruang Kelas').click()
     await button(page,'Lantai 1').click()
     const upper = await row()
-    expect(upper.map(room => room.id).join('')).toBe('fedcba')
+    expect(upper.map(room => room.id).join('')).toBe('abcdef')
     await button(page,'Ground').click()
     const lower = await row()
-    expect(lower.map(room => room.id).join('')).toBe('ghijkl')
+    expect(lower.map(room => room.id).join('')).toBe('lkjihg')
     expect(lower.map(room => room.points)).toEqual(upper.map(room => room.points))
     await expect(page.locator('.roof.highlighted')).toHaveCount(7)
     await expect(page.locator('[data-location="kelas-m"]')).toHaveClass(/highlighted/)
@@ -665,7 +672,7 @@ test('FKOM places O next to the rear row and S by the canteen, with six offices 
     await button(page,'Lantai 1').click()
     const side = await page.locator('[data-location^="kelas-"]').evaluateAll(nodes => nodes
       .map(el => ({letter: el.getAttribute('data-location')!.slice(-1), top:el.getBoundingClientRect().top}))
-      .filter(room => /[o-s]/.test(room.letter)).sort((a,b) => b.top - a.top))
+      .filter(room => /[o-s]/.test(room.letter)).sort((a,b) => a.top - b.top))
     expect(side.map(room => room.letter).join('')).toBe('opqrs')
     await expect(page.locator('[data-location="parkir-fkom"]')).toHaveCount(0)
     const labShapes = await page.locator('[data-location^="lab-"]').evaluateAll(nodes => nodes.map(el => el.getAttribute('points')))
@@ -678,7 +685,7 @@ test('FKOM places O next to the rear row and S by the canteen, with six offices 
       expect(await shape.getAttribute('points')).toBe(labShapes[i])
     }
     await button(page,'Administrasi').click()
-    await expect(page.locator('.roof.highlighted')).toHaveCount(6)
+    await expect(page.locator('.roof.highlighted')).toHaveCount(8)
     await button(page,'Ruang Prodi Teknik Informatika').click()
     await expect(page.locator('.info .category')).toContainText('Ground')
     await button(page,'Tutup informasi').click()
@@ -707,15 +714,18 @@ test('FKOM secretariats share two bays and the longest hall follows the library'
     const pbk = await outline('sekre-pbk')
     const dkv = await outline('sekre-hima-dkv')
     expect(pbk).not.toEqual(dkv)
+    const box = (id: string) => page.locator('[data-location="' + id + '"]').boundingBox()
+    expect((await box('sekre-pbk'))!.x).toBeLessThan((await box('sekre-hima-dkv'))!.x)
     await button(page,'Ground').click()
     expect(await outline('sekre-hima-ti')).toBe(pbk)
     expect(await outline('sekre-hima-si')).toBe(dkv)
+    expect((await box('sekre-hima-ti'))!.x).toBeLessThan((await box('sekre-hima-si'))!.x)
     const blocks = await Promise.all(['perpustakaan-fkom','aula-fkom','wc-fkom','mushola-fkom'].map(async id =>
       (await page.locator('[data-location="' + id + '"]').boundingBox())!))
     const [library, hall, wc, prayer] = blocks
-    expect(library.y).toBeLessThan(hall.y)
-    expect(hall.y).toBeLessThan(wc.y)
-    expect(wc.y).toBeLessThan(prayer.y)
+    expect(prayer.y).toBeLessThan(wc.y)
+    expect(wc.y).toBeLessThan(hall.y)
+    expect(hall.y).toBeLessThan(library.y)
     expect(hall.height).toBeGreaterThan(Math.max(wc.height, prayer.height))
   }
 })
@@ -725,13 +735,13 @@ test('FKOM court wing has the civil engineering lab, classroom M and the smaller
   await button(page,'Ke Kampus 2 · FKOM').click()
   await button(page,'Maket').click()
   await button(page,'Lantai 1').click()
-  const rooms = ['lab-teknik-sipil','kelas-m','pantry-fkom']
+  const rooms = ['lab-teknik-sipil','kelas-m','pantry-fkom','kantor-prodi-dkv','kantor-prodi-teknik-sipil']
   for (const id of rooms) await expect(page.locator('[data-location="' + id + '"]')).toHaveCount(0)
   await page.locator('[data-pitch="rightInner"]').click()
   for (const mode of ['Maket','Satelit']) {
     await button(page,mode).click()
     await expect(button(page,'Ground')).toHaveAttribute('aria-pressed','true')
-    const [lab, classroom, pantry] = await Promise.all(rooms.map(id =>
+    const [lab, classroom, pantry, prodiDkv, prodiSipil] = await Promise.all(rooms.map(id =>
       page.locator('[data-location="' + id + '"]').evaluate(node => {
         const shape = node as SVGPolygonElement
         const pts = Array.from(shape.points)
@@ -743,6 +753,7 @@ test('FKOM court wing has the civil engineering lab, classroom M and the smaller
       })))
     expect(lab.top).toBeLessThan(classroom.top)
     expect(classroom.top).toBeLessThan(pantry.top)
+    expect(prodiDkv.top).toBeLessThan(prodiSipil.top)
     expect(pantry.area).toBeLessThan(Math.min(lab.area, classroom.area))
     await button(page,'Laboratorium').click()
     await expect(page.locator('.roof.highlighted')).toHaveAttribute('data-location','lab-teknik-sipil')
@@ -750,7 +761,7 @@ test('FKOM court wing has the civil engineering lab, classroom M and the smaller
     await expect(page.locator('.roof.highlighted')).toHaveCount(7)
     await button(page,'Ground').click()
     await button(page,'Semua').click()
-    for (const name of ['Lab Teknik Sipil','Ruang Kelas M','Pantry FKOM']) {
+    for (const name of ['Lab Teknik Sipil','Ruang Kelas M','Pantry FKOM','Ruang Prodi DKV','Ruang Prodi Teknik Sipil']) {
       await button(page,name).click({timeout:4000})
       await expect(page.locator('.info h2')).toHaveText(name)
       await expect(page.locator('.info .category')).toContainText('Ground')

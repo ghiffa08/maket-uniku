@@ -39,23 +39,23 @@ Tombol **Maket** menampilkan denah vektor dengan posisi kamera yang sama seperti
 
 Di Kampus 1 kedua mode menggunakan titik atap dari `src/data/buildings.ts`. Untuk [Maket FKOM](docs/maket-fkom.png), `src/data/pramukaPlan.ts` menyusun ruangan di atas satu kisi bersudut siku-siku. Seluruh denah diputar 18° terhadap kisi kalibrasi agar sejajar dengan gedung di Jalan Pramuka. Ukuran ruangan bersifat ilustratif. Sorotan dan area klik mengikuti bentuk yang terlihat di tiap mode.
 
-Di `src/components/CampusModel.tsx`, nilai `depths` mengatur proyeksi dinding dalam satuan kisi SVG. Gunakan 0 untuk permukaan datar. Ketinggian, material, dan vegetasi bersifat ilustratif. Bidang atap diatur di `src/components/ModelRoofs.tsx` dan tekstur serta pepohonan di `src/components/ModelLandscape.tsx`. Jalan dan bangunan sekitar memakai acuan kalibrasi di `src/data/sitePlan.ts` untuk Kampus 1 dan `src/components/PramukaLandscape.tsx` untuk Kampus 2.
+Di `src/components/CampusModel.tsx`, nilai `depths` mengatur proyeksi dinding dalam satuan kisi SVG. Gunakan 0 untuk permukaan datar. Ketinggian, material, dan vegetasi bersifat ilustratif. Bidang atap diatur di `src/components/ModelRoofs.tsx`, tekstur serta pepohonan di `src/components/ModelLandscape.tsx`, dan lalu lintas kendaraan beserta NPC mahasiswa di `src/components/ModelLife.tsx`. Jalan dan bangunan sekitar memakai acuan kalibrasi di `src/data/sitePlan.ts` untuk Kampus 1 dan `src/components/PramukaLandscape.tsx` untuk Kampus 2.
 
 ### Denah per lantai di FKOM
 
-Saat memasuki Kampus 2 dalam mode Maket, tampilan [Atap](docs/maket-fkom.png) menutupi ruangan dengan sembilan atap limasan. Ketuk atap untuk membuka lantai yang sesuai atau gunakan pemilih lantai. Lapangan tetap terlihat.
+Saat memasuki Kampus 2 dalam mode Maket (menghadap dari arah depan di Jalan Pramuka), tampilan [Atap](docs/maket-fkom.png) menutupi ruangan dengan sembilan atap limasan. Ketuk atap untuk membuka lantai yang sesuai atau gunakan pemilih lantai. Lapangan tetap terlihat.
 
 | Lantai | Gedung belakang, dari kiri ke kanan pada tampilan awal | Ruang lain yang sudah dipetakan |
 | --- | --- | --- |
-| [Lantai 1](docs/maket-fkom-lantai-1.png) | PBK · HIMA DKV · F · E · D · C · B · A | Kelas O–S, enam laboratorium dan Ruang ASLAB |
-| [Ground](docs/maket-fkom-ground.png) | HIMA TI · HIMA SI · G · H · I · J · K · L | Ruang dosen dan administrasi, parkiran, UKM Timbal, BEM, kantin, perpustakaan, aula, WC, musala, Lab Teknik Sipil, Kelas M dan pantry |
+| [Lantai 1](docs/maket-fkom-lantai-1.png) | A · B · C · D · E · F · PBK · HIMA DKV | Kelas O–S, enam laboratorium dan Ruang ASLAB |
+| [Ground](docs/maket-fkom-ground.png) | L · K · J · I · H · G · HIMA TI · HIMA SI | Ruang dosen dan prodi (termasuk Prodi DKV & Teknik Sipil), parkiran, UKM Timbal, BEM, kantin, perpustakaan, aula, WC, musala, Lab Teknik Sipil, Kelas M dan pantry |
 | [Basement](docs/maket-fkom-basement.png) | — | Parkiran yang menyatu dengan Ground di bawah Kelas O–S |
 
-Kelas L tepat di bawah A dan G di bawah F. Pembagian lebar ruang merupakan perkiraan. Lima bangunan satu lantai tetap beratap saat Lantai 1 dibuka. Dari perpustakaan menuju gedung kelas, sayap kanan berisi aula, WC dan musala. Aula menempati bagian terpanjang. Di ujung kiri gedung belakang, dua sekretariat berbagi lebar bangunan di depannya. HIMA TI berada di bawah PBK dan HIMA SI di bawah HIMA DKV. Di sayap kiri, Kelas O berada di ujung dekat Kelas G. Dari sana urutannya P, Q, R dan S menuju kantin. Ground di bawah deretan ini terbuka dan menyatu dengan parkiran Basement. Marka parkir bersifat ilustratif. Denah Basement baru mencakup area parkir ini.
+Kelas L tepat di bawah A dan G di bawah F. Pembagian lebar ruang merupakan perkiraan. Lima bangunan satu lantai tetap beratap saat Lantai 1 dibuka. Dari perpustakaan menuju gedung kelas di sayap kiri, terdapat aula, WC dan musala. Aula menempati bagian terpanjang. Di ujung kanan gedung belakang, dua sekretariat berbagi lebar bangunan di depannya: PBK bersebelahan dengan Kelas F (HIMA TI tepat di bawahnya) dan HIMA DKV di sisi parkiran (HIMA SI tepat di bawahnya). Di sayap kanan luar, Kelas O berada di ujung dekat Kelas G, lalu berurutan P, Q, R dan S menuju kantin. Ground di bawah deretan ini terbuka dan menyatu dengan parkiran Basement. Marka parkir bersifat ilustratif. Denah Basement mencakup area parkir ini.
 
-Di antara lapangan dan gedung aula, bangunan satu lantai berisi Lab Teknik Sipil, Kelas M, lalu pantry di ujung dekat gedung belakang. Perkiraan panjang masing-masing ruang adalah 40%, 40% dan 20% dari panjang bangunan.
+Di sisi kiri lapangan, bangunan satu lantai berisi Lab Teknik Sipil, Kelas M, lalu pantry di ujung dekat gedung belakang (perkiraan proporsi 40%, 40% dan 20%). Di seberangnya, bangunan satu lantai di sisi kanan lapangan dibagi dua untuk Ruang Prodi DKV (dekat deretan ruang dosen) dan Ruang Prodi Teknik Sipil (dekat deretan sekretariat).
 
-Di bawah laboratorium, urutan ruang Ground dari kiri mengikuti perkiraan batas ruang di Lantai 1. Sisi kiri berisi Ruang Dosen, Prodi SI dan Prodi TI. Sisi kanan berisi Tata Usaha, Wakil Dekan dan Dekan. Pilih **Administrasi** untuk memperbesar keenam ruang ini.
+Di bawah laboratorium, urutan ruang Ground mengikuti batas ruang di Lantai 1: sisi kiri dari arah Jalan Pramuka berisi Dekan, Wakil Dekan dan Tata Usaha, sedangkan sisi kanan berisi Prodi TI, Prodi SI dan Ruang Dosen. Pilih **Administrasi** untuk memperbesar seluruh ruang administrasi dan prodi di Ground.
 
 Gunakan filter **Ruang Kelas** untuk membandingkan dua lantai dalam mode Maket atau Satelit. Direktori mendukung pencarian `Lantai 1`, `Ground`, `Basement`, atau nama seperti `Kelas O` dan `Prodi TI`. Direktori dan tur membuka lantai tujuan secara otomatis.
 

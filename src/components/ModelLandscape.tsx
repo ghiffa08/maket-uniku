@@ -74,6 +74,29 @@ export function Materials() {
       <rect x="-4" y="-3.5" width="6" height="6" fill="currentColor" />
       <path d="M-8 -4H8V-2H-8Z" fill="#ffffff" opacity=".47" />
     </g>
+    <g id="bus">
+      <rect x="-13" y="-3.6" width="25" height="9.4" rx="2.2" fill="#202734" opacity=".32" />
+      <rect x="-12" y="-4.6" width="24" height="9.2" rx="2" fill="currentColor" />
+      <rect x="-10" y="-4.1" width="20.5" height="8.2" rx="1.3" fill="#2c4351" />
+      <rect x="-9.2" y="-3.9" width="17" height="7.6" rx="1" fill="currentColor" />
+      <rect x="-3" y="-2.5" width="5.5" height="4.8" rx=".8" fill="#ffffff" opacity=".55" />
+      <path d="M-12 -4.6H12V-2.4H-12Z" fill="#ffffff" opacity=".38" />
+    </g>
+    <g id="motorbike">
+      <ellipse cx="-.4" cy=".7" rx="4.6" ry="2" fill="#202734" opacity=".3" />
+      <rect x="-4.2" y="-1.5" width="8.4" height="3" rx="1.3" fill="#2b3746" />
+      <path d="M-2.2 -1.8H2.8L3.8 0L2.8 1.8H-2.2Z" fill="currentColor" />
+      <path d="M1.6 -2.7V2.7" stroke="#475569" strokeWidth=".9" strokeLinecap="round" />
+      <circle cx="-.4" cy="0" r="1.45" fill="#f8fafc" stroke="#1e293b" strokeWidth=".5" />
+    </g>
+    <g id="npc">
+      <ellipse cx="-1.6" cy=".7" rx="3.2" ry="1.3" fill="#202734" opacity=".3" />
+      <path d="M-1.3 -4.2H1.3L1.1 0H.2L0 -3 -.2 0H-1.1Z" fill="#293849" />
+      <path d="M-2.4 -8.8Q-2.2 -9.8 0 -9.8Q2.2 -9.8 2.4 -8.8L2 -3.9H-2Z" fill="currentColor" />
+      <path d="M0 -9.8Q2.2 -9.8 2.4 -8.8L2 -3.9H.2Z" fill="#ffffff" opacity=".18" />
+      <circle cy="-11.5" r="1.85" fill="#f3c7a1" />
+      <path d="M-1.85 -11.7A1.9 1.9 0 0 1 1.85 -11.7Q1.5 -13.6 0 -13.6Q-1.5 -13.6 -1.85 -11.7Z" fill="#272b36" />
+    </g>
   </defs>
 }
 

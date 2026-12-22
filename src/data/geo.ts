@@ -10,10 +10,13 @@ export const onPlan = (x: number, y: number) => ({
   x: Math.round(plan.x + x * plan.scale), y: Math.round(plan.y + y * plan.scale),
 })
 
-// Each survey has its own scale. Both use the orientation of the original campus map.
+// Each survey has its own scale. Campus 2 defaults to facing the front entrance on Jalan Pramuka.
+const surveyBearing = -74
+export const campusBearing: Record<Campus, number> = { 1: -74, 2: 131 }
+export const sceneAngle = (campus: Campus) => surveyBearing - campusBearing[campus]
 const references = {
-  1: { lng: 108.500701, lat: -6.975032, zoom: 18.3, bearing: -74 },
-  2: { lng: 108.4775544, lat: -6.9758710, zoom: 19.6, bearing: -74 },
+  1: { lng: 108.500701, lat: -6.975032, zoom: 18.3 },
+  2: { lng: 108.4775544, lat: -6.9758710, zoom: 19.6 },
 }
 const radians = Math.PI / 180
 
@@ -22,7 +25,7 @@ const radians = Math.PI / 180
 // MapLibre uses a 512 px world at zoom 0, even with a 256 px raster service.
 export function toLngLat(point: Point, campus: Campus = 1): [number, number] {
   const reference = references[campus]
-  const angle = reference.bearing * radians
+  const angle = surveyBearing * radians
   const world = 512 * 2 ** reference.zoom
   const northing = Math.asinh(Math.tan(reference.lat * radians))
   const x = (point.x - plan.x) / plan.scale - 800
@@ -38,7 +41,7 @@ export function toLngLat(point: Point, campus: Campus = 1): [number, number] {
 export function satelliteCamera(center: Point, pixelsPerUnit: number, campus: Campus = 1) {
   const reference = references[campus]
   return {
-    center: toLngLat(center, campus), bearing: reference.bearing, pitch: 0,
+    center: toLngLat(center, campus), bearing: campusBearing[campus], pitch: 0,
     zoom: reference.zoom + Math.log2(pixelsPerUnit * plan.scale),
   }
 }

@@ -1,5 +1,5 @@
 import { sitesByCampus, outlines, type Building, type Filter } from './data/buildings'
-import { grid, onPlan, satelliteCamera, toLngLat, type Campus } from './data/geo'
+import { grid, onPlan, satelliteCamera, sceneAngle, toLngLat, type Campus } from './data/geo'
 
 export type Size = { width: number; height: number }
 
@@ -16,10 +16,12 @@ export function getCamera(view: Size, focus: Building | null, filter: Filter, ca
   const floorSpace = mobile && campus === 2 ? Math.min(44, Math.max(0, 600 - h)) : 0
   const unit = mobile ? Math.max(.045, Math.min((w - 44) / 3040, (h - 222 - floorSpace) / 3180))
     : Math.min(w / 3780, h / 3660)
-  const centerY = campus === 1 ? 1785 : onPlan(775, 660).y
+  const shift = mobile ? (95 - floorSpace / 2) / unit : 0
+  const angle = sceneAngle(campus) * Math.PI / 180
+  const base = { x: campus === 1 ? 4096 : onPlan(765, 650).x, y: campus === 1 ? 1785 : onPlan(775, 660).y }
   const home = satelliteCamera({
-    x: campus === 1 ? 4096 : onPlan(765, 650).x,
-    y: centerY + (mobile ? (95 - floorSpace / 2) / unit : 0),
+    x: base.x - Math.sin(angle) * shift,
+    y: base.y + Math.cos(angle) * shift,
   }, unit, campus)
   const stops = focus ? [focus] : filter === 'Semua' ? [] : buildings.filter(b => b.category === filter && (!filterFloor || b.floor === filterFloor))
   if (!stops.length) return { inset, home, target: home }

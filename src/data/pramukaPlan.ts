@@ -1,4 +1,4 @@
-import { classrooms, courtRooms, laboratories, offices, rightFacilities, secretariats, sideClassrooms, outlines, type Building } from './buildings'
+import { classrooms, courtRooms, laboratories, leftCourtRooms, offices, rightFacilities, secretariats, sideClassrooms, outlines, type Building } from './buildings'
 import { plan, planTransform } from './geo'
 
 // Work in the local axes of the FKOM building, then rotate the complete
@@ -83,6 +83,8 @@ function verticalRooms(rooms: Building[], left: number, right: number, edges: nu
 }
 
 const facilityPlans = verticalRooms(rightFacilities, east, rightEdge, [wings.right[1], 376, 427, rear])
+const leftCourtPlans = verticalRooms(leftCourtRooms, wings.leftInner[0], wings.leftInner[2],
+  [court, (court + rear) / 2, rear])
 // Approximate the lab, classroom and smaller pantry in a 2:2:1 ratio.
 const fifth = (rear - court) / 5
 const courtPlans = verticalRooms(courtRooms, wings.rightInner[0], east,
@@ -119,6 +121,7 @@ const footprints = new Map<string, readonly string[]>([
   ...officePlans,
   ...secretariatPlans,
   ...facilityPlans,
+  ...leftCourtPlans,
   ...courtPlans,
   ['parkir-fkom', [rect(...wings.left)]],
   ['aslab', [rect(...wings.assistant)]],
@@ -126,10 +129,7 @@ const footprints = new Map<string, readonly string[]>([
   ['bem-fkom', [rect(-8, 54, west, 108)]],
   ['kantin-fkom', [rect(-8, 108, west, front)]],
   ['perpustakaan-fkom', [rect(...wings.library)]],
-  ['fkom', [
-    rect(centerBay.left, centerBay.top, centerBay.right, court),
-    rect(...wings.leftInner),
-  ]],
+  ['fkom', [rect(centerBay.left, centerBay.top, centerBay.right, court)]],
   ['lapangan-fkom', [rect(courtBox.x, courtBox.y, courtBox.x + courtBox.width, courtBox.y + courtBox.height)]],
 ])
 

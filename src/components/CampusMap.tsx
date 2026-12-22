@@ -2,10 +2,10 @@ import { useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from 'r
 import { createPortal } from 'react-dom'
 import type { Map as MapLibreMap } from 'maplibre-gl'
 import { ArrowUpRight, ArrowLeft, ZoomIn } from 'lucide-react'
-import { allLocations, assistantRoom, courtRooms, rightFacilities, onMappedFloor, sitesByCampus, studentRoofCenter, outlines, type Building, type Filter, type Point } from '../data/buildings'
+import { allLocations, assistantRoom, courtRooms, leftCourtRooms, offices, rightFacilities, onMappedFloor, sitesByCampus, studentRoofCenter, outlines, type Building, type Filter, type Point } from '../data/buildings'
 import { grid, onPlan, planTransform, type Campus } from '../data/geo'
 import type { FkomLevel } from './FkomFloors'
-import { modelCenter, modelOutlines, upperOutlines } from '../data/pramukaPlan'
+import { modelCenter, modelOutlines, pramukaAngle, upperOutlines } from '../data/pramukaPlan'
 import { control, getCamera } from '../camera'
 import { svgPoints, toImagePoint } from '../geometry'
 import { MapTools } from './MapTools'
@@ -53,7 +53,8 @@ function locationAt(target: EventTarget) {
   return id ? allLocations.find(b => b.id === id) : undefined
 }
 
-const courtLabels = new Set([...rightFacilities, ...courtRooms].filter(room => room.category !== 'Ruang Kelas'))
+const courtLabels = new Set([...rightFacilities, ...leftCourtRooms, ...courtRooms].filter(room => room.category !== 'Ruang Kelas'))
+const officeRow = new Set(offices)
 
 export function CampusMap(props: Props) {
   const { campus, setFlying, selected, filter, model, tracing, points, onPoint, onSelect } = props
@@ -109,7 +110,7 @@ export function CampusMap(props: Props) {
     resized.current = false
     if (!changed || instant) {
       setFlying(false)
-      map.easeTo({...target, duration: instant ? 0 : 640})
+      map.easeTo({...(changed ? {bearing: home.bearing} : {}), ...target, duration: instant ? 0 : 640})
       return
     }
     // The native flight follows the real ground track, including the scale
@@ -153,16 +154,17 @@ export function CampusMap(props: Props) {
       const a = (x.x-o.x)/grid.width, b = (x.y-o.y)/grid.width
       const c = (y.x-o.x)/grid.height, d = (y.y-o.y)/grid.height
       const scale = Math.hypot(a,b)
+      const tilt = Math.abs(Math.sin(Math.atan2(b,a) + (campus === 2 ? pramukaAngle * Math.PI / 180 : 0)))
       const style = scene.current.style
       style.transform = `matrix(${a},${b},${c},${d},${o.x},${o.y})`
       style.setProperty('--inverse', String(1/scale))
       style.setProperty('--counter', `${-Math.atan2(b,a)}rad`)
       labels.current?.classList.toggle('compact', scale < .185)
       // Keep labels for the three adjacent rooms legible at low zoom or sideways.
-      labels.current?.classList.toggle('stack-rooms', scale < .185 || Math.abs(b) > scale * .6)
+      labels.current?.classList.toggle('stack-rooms', scale < .185 || tilt > .6)
       labels.current?.classList.toggle('detailed', scale > .35)
       labels.current?.classList.toggle('lab-overview', scale < .175)
-      labels.current?.classList.toggle('lab-sideways', Math.abs(b) > scale * .45)
+      labels.current?.classList.toggle('lab-sideways', tilt > .45)
       const percent = Math.round(100 * 2 ** (map.getZoom() - home.zoom)) + '%'
       if (zoomText.current && zoomText.current.value !== percent) zoomText.current.value = percent
       map.getContainer().parentElement?.style.setProperty('--north', `${-map.getBearing() - 45}deg`)
@@ -257,7 +259,7 @@ export function CampusMap(props: Props) {
               {buildings.map(b => {
                 const pin = model ? modelCenter(b) : b.center
                 return (
-                  <div key={b.id} data-section={b.roofSection} data-lab={(b.category === 'Laboratorium' && b.floor === 1) || undefined} data-office={b.id.startsWith('kantor-') || undefined} className={'anchor' + (active === b ? ' current' : '')}
+                  <div key={b.id} data-section={b.roofSection} data-lab={(b.category === 'Laboratorium' && b.floor === 1) || undefined} data-office={officeRow.has(b) || undefined} className={'anchor' + (active === b ? ' current' : '')}
                     style={{left:pin.x,top:pin.y}}
                     hidden={!matches(b) && active !== b || !!selected && active !== b && selected !== b}>
                     <button className="map-label" data-id={b.id} data-court={courtLabels.has(b) || undefined}
